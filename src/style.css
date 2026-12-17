@@ -18,12 +18,15 @@
   --radius: 12px;
   /* surfaces that change in dark mode */
   --panel: #fff; --panel-text: var(--ink); --page-text: var(--ink); --soft-text: #555; --rule: var(--ink);
+  /* page background: comic sunburst rays + glow + edge shade */
+  --ray: rgba(255, 166, 0, .13); --glow: rgba(255, 255, 255, .75); --edge: rgba(230, 46, 45, .16);
 }
 /* ---------- Dark mode ("night edition"): navy page, dark panels, same pop colours ---------- */
 html[data-theme="dark"] {
   --paper: #15182b; --dots: #252a4a;
   --panel: #262b47; --panel-text: #fdf3d6; --page-text: #fdf3d6; --soft-text: #b8bcd8; --rule: #5a6090;
   --ink: #05060c;
+  --ray: rgba(110, 130, 255, .075); --glow: rgba(255, 212, 0, .10); --edge: rgba(0, 0, 0, .55);
   color-scheme: dark;
 }
 html[data-theme="dark"] header { background: #b8211f; }
@@ -36,10 +39,19 @@ html, body { margin: 0; height: 100%; }
 body {
   font-family: var(--text); font-weight: 700; color: var(--page-text);
   background-color: var(--paper);
-  background-image: radial-gradient(var(--dots) 1.6px, transparent 1.9px);
-  background-size: 12px 12px;
   display: flex; flex-direction: column; min-height: 100vh;
   -webkit-user-select: none; user-select: none;
+}
+/* The background sits in a fixed layer behind everything, so it stays put while you scroll (also on phones). */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(var(--dots) 1.6px, transparent 1.9px),
+    radial-gradient(ellipse 70% 55% at 50% 0%, var(--glow), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 10%, transparent 55%, var(--edge) 100%),
+    repeating-conic-gradient(from -3deg at 50% -8%, var(--ray) 0deg 6deg, transparent 6deg 12deg);
+  background-size: 12px 12px, 100% 100%, 100% 100%, 100% 100%;
+  transition: opacity .25s;
 }
 button { font: inherit; }
 b, strong { font-weight: 700; }
