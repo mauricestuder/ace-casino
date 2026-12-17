@@ -29,7 +29,7 @@ html[data-theme="dark"] {
   --ray: rgba(110, 130, 255, .04); --glow: rgba(255, 212, 0, .06); --edge: rgba(0, 0, 0, .45);
   color-scheme: dark;
 }
-html[data-theme="dark"] header { background: #b8211f; }
+html[data-theme="dark"] header { background: #0f5a32; }
 html[data-theme="dark"] .table { background-color: #1b8a4b; }
 html[data-theme="dark"] .modal h3 { color: #7db8ff; }
 html[data-theme="dark"] .modal { box-shadow: 10px 10px 0 #000; }
@@ -59,7 +59,7 @@ b, strong { font-weight: 700; }
 /* ---------- Header ---------- */
 header {
   display: flex; align-items: center; gap: 12px; padding: 10px 16px;
-  background: var(--red); border-bottom: 5px solid var(--ink);
+  background: #157a42; border-bottom: 5px solid var(--ink);
   position: sticky; top: 0; z-index: 50; flex-wrap: wrap;
 }
 .logo {
