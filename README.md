@@ -14,14 +14,21 @@ A comic-style casino you play in your browser, with **play money only**.
 - 🚌 **Ride the Bus**
 - 🎟️ **Scratch Cards**: 6 different tickets
 
+## ✦ NOVA Originals (sister casino)
+A second casino with its own dark, modern look: **https://mauricestuder.github.io/golden-ace-casino/nova.html**
+- 💎 **Mines**, 🔻 **Plinko** (8–16 rows, 3 risk levels), 🚀 **Crash** (with auto cash out), 🎲 **Dice**, 🎯 **Limbo**, 🗼 **Towers**, 🪙 **Coinflip**
+- Every NOVA game pays back about 99% (1% house edge).
+- It shares the **same balance** as Golden Ace. Switch with the ✦ NOVA / ♠ Golden Ace buttons.
+
 You start with $1,000 of play money. If you run out, you can reset to $1,000. Your balance is saved in your browser. There's also a dark mode 🌙.
 
 ## Play offline
-Download `index.html` and open it in any browser. It's a single file with everything built in, so it doesn't need internet.
+Download `index.html` (Golden Ace) and `nova.html` (NOVA) and open them in any browser. Each is a single file with everything built in, so they don't need internet. Keep both files in the same folder so the switch buttons work.
 
 ## For developers
-- The source is in `src/`. `node build.js` builds `index.html`.
-- Tests: `node test/engine.test.js` (game maths) and `node test/ui.test.js` (browser test, needs Playwright).
+- The source is in `src/`. `node build.js` builds `index.html` and `nova.html`.
+- `src/core.js` is the shared wallet, `src/logos.js` the two logos, `src/nova-engine.js` the NOVA maths.
+- Tests: `node test/engine.test.js` (game maths), `node test/ui.test.js` (Golden Ace in a browser) and `node test/nova.test.js` (NOVA maths and browser test). The browser tests need Playwright.
 - Font: [Bangers](https://fonts.google.com/specimen/Bangers) (SIL Open Font License) for titles. Other text uses the device's own system font.
 
 *Play money only: nothing here can be won, lost or paid out in real money.*

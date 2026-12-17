@@ -87,6 +87,7 @@ footer { text-align: center; color: var(--dim); font-size: 12.5px; padding: 14px
 .nv-card {
   position: relative; overflow: hidden; border-radius: 16px; padding: 18px; min-height: 210px; cursor: pointer; border: 1px solid rgba(255, 255, 255, .08);
   display: flex; flex-direction: column; justify-content: flex-end; transition: transform .18s, box-shadow .18s; background: var(--g);
+  color: #fff; text-decoration: none;
 }
 .nv-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -10px var(--glow); }
 .nv-card .art { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 96px; height: 96px; transition: transform .25s; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); }
@@ -250,12 +251,17 @@ footer { text-align: center; color: var(--dim); font-size: 12.5px; padding: 14px
 .modal .buttons .nv-btn.red { background: var(--red); border-color: var(--red); color: #fff; }
 .muted { color: var(--muted); }
 
+/* ---------- medium screens: the game menu gets its own row ---------- */
+@media (max-width: 1360px) {
+  .nv-top { flex-wrap: wrap; row-gap: 6px; }
+  .nv-nav { order: 10; width: 100%; padding-top: 2px; }
+}
 /* ---------- small screens ---------- */
 @media (max-width: 900px) {
   .nv-top { flex-wrap: wrap; gap: 8px 10px; padding: 8px 12px; }
   .nv-nav { order: 10; width: 100%; }
   .nv-word small { display: none; }
-  .nv-game { grid-template-columns: 1fr; }
+  .nv-game { grid-template-columns: minmax(0, 1fr); }
   .nv-panel { border-right: 0; border-top: 1px solid var(--line); order: 2; }
   .nv-stage { order: 1; min-height: 340px; padding: 50px 12px 16px; }
   .nv-hero { flex-direction: column; text-align: center; padding: 26px 18px; }
@@ -265,10 +271,14 @@ footer { text-align: center; color: var(--dim); font-size: 12.5px; padding: 14px
   main { padding: 14px 10px 24px; }
 }
 @media (max-width: 520px) {
-  .nv-top .hide-sm { display: none; }
+  .nv-top .tx { display: none; }
+  .nv-top { gap: 6px 6px; }
+  .nv-btn { padding: 7px 9px; }
+  .nv-logo svg { width: 32px; height: 32px; } .nv-word b { font-size: 18px; letter-spacing: 3px; }
   .nv-bal { padding: 5px 9px; } .nv-bal b { font-size: 15px; }
   .stats3 { gap: 6px; } .stats3 .box { padding: 6px 7px; } .stats3 .box .val { font-size: 14px; }
   .mines-grid { gap: 7px; }
   .tower-row { grid-template-columns: 58px 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+.opt.locked { opacity: .5; pointer-events: none; }

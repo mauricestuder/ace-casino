@@ -22,7 +22,9 @@ const Core = (function () {
      Both casinos can be open at the same time in different tabs. Each open page writes a heartbeat.
      On start-up, unfinished rounds are only settled when no other page is open (the other page may still be playing them). */
   function readTabs() { try { const t = JSON.parse(localStorage.getItem(TABS_KEY)); return t && typeof t === 'object' ? t : {}; } catch (e) { return {}; } }
+  let gone = false; // set when this page is being left for the other casino
   function beat() {
+    if (gone) return;
     try {
       const t = readTabs(), now = Date.now();
       for (const k in t) if (now - t[k] > 8000) delete t[k];
@@ -30,7 +32,7 @@ const Core = (function () {
     } catch (e) { /* storage unavailable */ }
   }
   function otherTabsOpen() { const t = readTabs(), now = Date.now(); for (const k in t) if (k !== TAB_ID && now - t[k] < 6000) return true; return false; }
-  function leave() { try { const t = readTabs(); delete t[TAB_ID]; localStorage.setItem(TABS_KEY, JSON.stringify(t)); } catch (e) { /* ignore */ } }
+  function leave() { gone = true; try { const t = readTabs(); delete t[TAB_ID]; localStorage.setItem(TABS_KEY, JSON.stringify(t)); } catch (e) { /* ignore */ } }
 
   function valid(s) { return s && typeof s === 'object' && typeof s.balance === 'number' && isFinite(s.balance) && s.balance >= 0; }
 
@@ -73,6 +75,7 @@ const Core = (function () {
       this.s = s; this.save();
       beat(); setInterval(beat, 2000);
       window.addEventListener('pagehide', leave);
+      window.addEventListener('pageshow', e => { if (e.persisted) { gone = false; beat(); this.sync(); if (this.onChange) this.onChange(); } }); // came back with the Back button
       // another tab changed the money: pick up its numbers
       window.addEventListener('storage', e => { if (e.key === STORE_KEY) { this.sync(); if (this.onChange) this.onChange(); } });
       return { refunded, paid, settled };
@@ -135,5 +138,5 @@ const Core = (function () {
     }
   };
 
-  return { fmt, START, STORE_KEY, Wallet, otherTabsOpen };
+  return { fmt, START, STORE_KEY, Wallet, otherTabsOpen, leaveTab: leave };
 })();
