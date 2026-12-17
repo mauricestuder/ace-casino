@@ -2,7 +2,7 @@
 
 A comic-style casino you play in your browser, with **play money only**.
 
-▶️ **Play it here: https://mauricestuder.github.io/golden-ace-casino/**
+▶️ **Play it here: https://mauricestuder.github.io/ace-casino/**
 
 ## Games
 - 🂡 **Blackjack**: 1–8 decks, a card counting tutorial and practice mode, keyboard controls
@@ -15,7 +15,7 @@ A comic-style casino you play in your browser, with **play money only**.
 - 🎟️ **Scratch Cards**: 6 different tickets
 
 ## ✦ NOVA Originals (sister casino)
-A second casino with its own dark, modern look: **https://mauricestuder.github.io/golden-ace-casino/nova.html**
+A second casino with its own dark, modern look: **https://mauricestuder.github.io/ace-casino/nova.html**
 - 💎 **Mines**, 🔻 **Plinko** (8–16 rows, 3 risk levels), 🚀 **Crash** (with auto cash out), 🎲 **Dice**, 🎯 **Limbo**, 🗼 **Towers**, 🪙 **Coinflip**
 - Every NOVA game pays back about 99% (1% house edge).
 - It shares the **same balance** as Ace Casino. Switch with the ✦ NOVA / ♠ Ace buttons.
