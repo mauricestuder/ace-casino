@@ -2,10 +2,10 @@
 const fs = require('fs'), path = require('path');
 const src = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
 // Fonts are embedded (base64) so the page looks the same everywhere and needs no internet.
-// Bangers and Comic Neue are free fonts (SIL Open Font License).
+// Bangers is a free font (SIL Open Font License).
 const font = (family, file, weight) => "@font-face{font-family:'" + family + "';font-weight:" + weight + ";font-display:block;src:url(data:font/woff2;base64," +
   fs.readFileSync(path.join(__dirname, 'src', 'fonts', file)).toString('base64') + ") format('woff2')}";
-const fonts = [font('Bangers', 'bangers.woff2', 400), font('Comic Neue', 'comicneue-400.woff2', 400), font('Comic Neue', 'comicneue-700.woff2', 700)].join('\n');
+const fonts = [font('Bangers', 'bangers.woff2', 400)].join('\n'); // body text uses the device's own clean system font
 const html = `<!DOCTYPE html>
 <html lang="en">
 <head>

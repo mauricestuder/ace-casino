@@ -22,6 +22,6 @@ Download `index.html` and open it in any browser. It's a single file with everyt
 ## For developers
 - The source is in `src/`. `node build.js` builds `index.html`.
 - Tests: `node test/engine.test.js` (game maths) and `node test/ui.test.js` (browser test, needs Playwright).
-- Fonts: [Bangers](https://fonts.google.com/specimen/Bangers) and [Comic Neue](https://fonts.google.com/specimen/Comic+Neue), both under the SIL Open Font License.
+- Font: [Bangers](https://fonts.google.com/specimen/Bangers) (SIL Open Font License) for titles. Other text uses the device's own system font.
 
 *Play money only: nothing here can be won, lost or paid out in real money.*

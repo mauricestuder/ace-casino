@@ -4,29 +4,29 @@
    red / yellow / blue pop colours.
    ============================================================ */
 :root {
-  --ink: #111; --paper: #fff6dc; --dots: #f0c75e;
+  --ink: #111; --paper: #fbf5e6; --dots: #efdcae;
   --red: #e62e2d; --red-dark: #b91d1c; --yellow: #ffd400; --blue: #1e6fd9; --purple: #9b4dff; --orange: #ff8a1f;
   --felt: #22a35a; --felt-dark: #178547;
   --muted: #e8fff0;
-  --line: 3px solid var(--ink);
-  --pop: 4px 4px 0 var(--ink);
-  --pop-big: 8px 8px 0 var(--ink);
+  --line: 2.5px solid var(--ink);
+  --pop: 3px 3px 0 var(--ink);
+  --pop-big: 6px 6px 0 var(--ink);
   --outline: -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 2px 2px 0 var(--ink), 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink);
   --outline-sm: -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink), 1px 1px 0 var(--ink);
   --comic: 'Bangers', Impact, 'Arial Black', sans-serif;
-  --text: 'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', system-ui, sans-serif;
+  --text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --radius: 12px;
   /* surfaces that change in dark mode */
   --panel: #fff; --panel-text: var(--ink); --page-text: var(--ink); --soft-text: #555; --rule: var(--ink);
   /* page background: comic sunburst rays + glow + edge shade */
-  --ray: rgba(255, 166, 0, .13); --glow: rgba(255, 255, 255, .75); --edge: rgba(230, 46, 45, .16);
+  --ray: rgba(255, 166, 0, .06); --glow: rgba(255, 255, 255, .7); --edge: rgba(120, 60, 0, .08);
 }
 /* ---------- Dark mode ("night edition"): navy page, dark panels, same pop colours ---------- */
 html[data-theme="dark"] {
   --paper: #15182b; --dots: #252a4a;
   --panel: #262b47; --panel-text: #fdf3d6; --page-text: #fdf3d6; --soft-text: #b8bcd8; --rule: #5a6090;
   --ink: #05060c;
-  --ray: rgba(110, 130, 255, .075); --glow: rgba(255, 212, 0, .10); --edge: rgba(0, 0, 0, .55);
+  --ray: rgba(110, 130, 255, .04); --glow: rgba(255, 212, 0, .06); --edge: rgba(0, 0, 0, .45);
   color-scheme: dark;
 }
 html[data-theme="dark"] header { background: #b8211f; }
@@ -37,7 +37,7 @@ body { transition: background-color .25s, color .25s; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
-  font-family: var(--text); font-weight: 700; color: var(--page-text);
+  font-family: var(--text); font-weight: 500; color: var(--page-text); -webkit-font-smoothing: antialiased;
   background-color: var(--paper);
   display: flex; flex-direction: column; min-height: 100vh;
   -webkit-user-select: none; user-select: none;
@@ -71,7 +71,7 @@ header {
 .spacer { flex: 1; }
 .balance-box {
   background: var(--panel); color: var(--panel-text); border: var(--line); border-radius: 6px; padding: 5px 14px; white-space: nowrap;
-  box-shadow: var(--pop); transform: rotate(-2deg); font-size: 15px;
+  box-shadow: var(--pop); font-size: 15px;
 }
 .balance-box .bal-label { font-family: var(--comic); letter-spacing: 1px; font-size: 17px; }
 .balance-box b { font-family: var(--comic); color: var(--red); font-size: 26px; letter-spacing: 1px; font-variant-numeric: tabular-nums; font-weight: 400; }
@@ -108,13 +108,13 @@ footer { text-align: center; color: var(--soft-text); font-size: 13px; padding: 
 .lobby-title { text-align: center; margin: 6px 0 22px; }
 .lobby-title h1 {
   font-family: var(--comic); font-weight: 400; color: var(--yellow); margin: 0; font-size: 56px; letter-spacing: 3px;
-  -webkit-text-stroke: 2px var(--ink); text-shadow: 5px 5px 0 var(--ink); transform: rotate(-2deg);
+  -webkit-text-stroke: 2px var(--ink); text-shadow: 4px 4px 0 var(--ink);
 }
-.lobby-title p { margin: 10px auto 0; color: var(--panel-text); display: inline-block; background: var(--panel); border: var(--line); padding: 6px 14px; box-shadow: var(--pop); transform: rotate(1deg); }
+.lobby-title p { margin: 10px auto 0; color: var(--soft-text); font-size: 16px; }
 .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px; }
 .game-tile {
   background: var(--felt); border: 4px solid var(--ink); border-radius: 14px; padding: 18px; cursor: pointer;
-  box-shadow: 6px 6px 0 var(--ink); transition: transform .12s, box-shadow .12s; position: relative; min-height: 160px; color: #fff;
+  box-shadow: 5px 5px 0 var(--ink); transition: transform .12s, box-shadow .12s; position: relative; min-height: 160px; color: #fff;
   background-image: radial-gradient(rgba(0, 0, 0, .12) 2px, transparent 2.4px); background-size: 12px 12px;
 }
 .game-tile:nth-child(7n+2) { background-color: var(--red); }
@@ -123,11 +123,11 @@ footer { text-align: center; color: var(--soft-text); font-size: 13px; padding: 
 .game-tile:nth-child(7n+5) { background-color: var(--orange); }
 .game-tile:nth-child(7n+6) { background-color: #16a3a3; }
 .game-tile:nth-child(7n+7) { background-color: #d63384; }
-.game-tile:hover { transform: translate(-3px, -3px) rotate(-1deg); box-shadow: 10px 10px 0 var(--ink); }
+.game-tile:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--ink); }
 .game-tile .icon { font-size: 46px; filter: drop-shadow(3px 3px 0 var(--ink)); }
 .game-tile h3 { margin: 6px 0; font-family: var(--comic); font-weight: 400; font-size: 32px; letter-spacing: 1px; color: var(--yellow); text-shadow: var(--outline), 3px 3px 0 var(--ink); }
 .game-tile p { margin: 0; font-size: 15px; text-shadow: var(--outline-sm); }
-.game-tile .tag { position: absolute; top: 12px; right: 12px; font-size: 12px; background: var(--panel); color: var(--panel-text); padding: 2px 8px; border: 2px solid var(--ink); border-radius: 4px; transform: rotate(4deg); box-shadow: 2px 2px 0 var(--ink); }
+.game-tile .tag { position: absolute; top: 12px; right: 12px; font-size: 12px; background: var(--panel); color: var(--panel-text); padding: 2px 8px; border: 2px solid var(--ink); border-radius: 20px; box-shadow: 2px 2px 0 var(--ink); text-transform: uppercase; letter-spacing: .6px; font-weight: 700; font-size: 11px; }
 
 /* ---------- Table (felt) ---------- */
 .table {
@@ -139,7 +139,7 @@ footer { text-align: center; color: var(--soft-text); font-size: 13px; padding: 
 .game-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .game-head h2 {
   margin: 0; font-family: var(--comic); font-weight: 400; font-size: 40px; letter-spacing: 2px; color: var(--yellow);
-  -webkit-text-stroke: 1.5px var(--ink); text-shadow: 4px 4px 0 var(--ink); transform: rotate(-1deg);
+  -webkit-text-stroke: 1.5px var(--ink); text-shadow: 3px 3px 0 var(--ink);
 }
 .game-head .limits { color: var(--panel-text); font-size: 14px; background: var(--panel); border: 2px solid var(--ink); padding: 2px 8px; box-shadow: 2px 2px 0 var(--ink); }
 .msg {
@@ -194,7 +194,7 @@ footer { text-align: center; color: var(--soft-text); font-size: 13px; padding: 
   width: 64%; height: 64%; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink);
   display: flex; align-items: center; justify-content: center; pointer-events: none; padding-top: 2px;
 }
-.chip:hover { transform: translateY(-3px) rotate(-6deg); }
+.chip:hover { transform: translateY(-3px); }
 .chip.sel { transform: translateY(-6px) scale(1.1); box-shadow: 0 0 0 4px var(--yellow), 3px 3px 0 4px var(--ink); }
 .chip.c1 { --c: #fff; --s: var(--blue); }
 .chip.c5 { --c: var(--red); } .chip.c25 { --c: var(--felt); } .chip.c100 { --c: #1a1a1a; }
@@ -269,7 +269,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 .bet-circle:hover { background: rgba(255, 255, 255, .2); }
 .bj-arc { text-align: center; color: var(--yellow); font-family: var(--comic); font-size: 18px; letter-spacing: 2px; margin: 12px 0; text-shadow: var(--outline-sm), 2px 2px 0 var(--ink); }
 .drag-hint { text-align: center; font-size: 14px; margin-top: 2px; }
-.drag-hint span { display: inline-block; background: #fff; color: var(--ink); border: 2px solid var(--ink); padding: 2px 10px; transform: rotate(-2deg); box-shadow: 2px 2px 0 var(--ink); }
+.drag-hint span { display: inline-block; background: #fff; color: var(--ink); border: 2px solid var(--ink); padding: 2px 10px; border-radius: 20px; box-shadow: 2px 2px 0 var(--ink); }
 
 /* ---------- Roulette ---------- */
 .rou-wrap { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
@@ -339,7 +339,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   background-color: var(--red); background-image: radial-gradient(rgba(0, 0, 0, .14) 2px, transparent 2.4px); background-size: 12px 12px;
   border: 5px solid var(--ink); border-radius: 26px; padding: 18px; max-width: 760px; margin: 0 auto; box-shadow: var(--pop-big); color: #fff;
 }
-.slot-title { text-align: center; font-family: var(--comic); font-size: 46px; color: var(--yellow); letter-spacing: 3px; margin-bottom: 10px; -webkit-text-stroke: 1.5px var(--ink); text-shadow: 4px 4px 0 var(--ink); transform: rotate(-1.5deg); }
+.slot-title { text-align: center; font-family: var(--comic); font-size: 46px; color: var(--yellow); letter-spacing: 3px; margin-bottom: 10px; -webkit-text-stroke: 1.5px var(--ink); text-shadow: 3px 3px 0 var(--ink); }
 .reels-wrap { position: relative; background: var(--ink); border-radius: 14px; padding: 8px; border: 4px solid var(--ink); box-shadow: 4px 4px 0 rgba(0, 0, 0, .35); }
 .reels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .reel { height: 270px; overflow: hidden; background: #fff; border-radius: 8px; position: relative; box-shadow: inset 0 10px 0 rgba(0, 0, 0, .08), inset 0 -10px 0 rgba(0, 0, 0, .08); }
@@ -371,7 +371,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 .pk-pot { font-family: var(--comic); font-size: 26px; letter-spacing: 1px; margin-bottom: 8px; color: var(--yellow); text-shadow: var(--outline), 3px 3px 0 var(--ink); }
 .pk-seat { position: absolute; transform: translate(-50%, -50%); text-align: center; width: 172px; }
 .pk-seat .plate { background: #fff; color: var(--ink); border: var(--line); border-radius: 12px; padding: 4px 8px; box-shadow: 3px 3px 0 var(--ink); }
-.pk-seat.turn .plate { background: var(--yellow); transform: rotate(-2deg) scale(1.05); }
+.pk-seat.turn .plate { background: var(--yellow); transform: scale(1.05); }
 .pk-seat.folded { opacity: .5; }
 .pk-seat.winner .plate { background: #b6ffcb; box-shadow: 0 0 0 4px var(--yellow), 3px 3px 0 4px var(--ink); }
 .pk-seat .name { font-family: var(--comic); font-size: 19px; letter-spacing: 1px; } .pk-seat .stack { color: #137a3f; font-variant-numeric: tabular-nums; }

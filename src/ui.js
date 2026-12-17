@@ -7,13 +7,7 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const sleep = ms => new Promise(res => setTimeout(res, ms));
-  function fmt(c) {
-    const neg = c < 0; c = Math.abs(Math.round(c));
-    const d = Math.floor(c / 100), ce = c % 100;
-    let s = '$' + d.toLocaleString('en-US');
-    if (ce) s += '.' + String(ce).padStart(2, '0');
-    return (neg ? '-' : '') + s;
-  }
+  const fmt = Core.fmt;
 
   /* ---------------- Toast & modal ---------------- */
   let toastTimer = null;
@@ -40,72 +34,11 @@
   }
   function closeModal(force) { if (!force && !modalDismissible) return; $('#modal-bg').classList.remove('show'); $('#modal-bg').innerHTML = ''; scheduleBrokeCheck(); }
 
-  /* ---------------- Wallet (saved in this browser) ---------------- */
-  const STORE_KEY = 'goldenAceCasino.v1';
-  const START = 100000; // $1,000.00
-  const Wallet = {
-    s: null,
-    fresh() { return { balance: START, inPlay: {}, pending: {}, poker: 0, stats: { rounds: 0, wagered: 0, returned: 0, biggestWin: 0, peak: START, resets: 0 } }; },
-    load() {
-      let s = null;
-      try { s = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { s = null; }
-      if (!s || typeof s.balance !== 'number' || !isFinite(s.balance) || s.balance < 0) s = this.fresh();
-      // Unfinished rounds: if the result was already decided (e.g. the wheel was spinning, a scratch ticket was bought)
-      // the round is finished and paid. Otherwise the bet is given back.
-      s.stats = Object.assign(this.fresh().stats, s.stats || {});
-      const pend = (s.pending && typeof s.pending === 'object') ? s.pending : {};
-      let refunded = 0, paid = 0, settled = 0;
-      if (s.inPlay) for (const k in s.inPlay) {
-        const staked = Math.max(0, Math.round(s.inPlay[k] || 0));
-        const ret = pend[k];
-        if (typeof ret === 'number' && isFinite(ret) && ret >= 0) {
-          paid += Math.round(ret); settled++;
-          s.stats.rounds++; s.stats.wagered += staked; s.stats.returned += Math.round(ret);
-          if (ret - staked > s.stats.biggestWin) s.stats.biggestWin = Math.round(ret - staked);
-        } else refunded += staked;
-      }
-      refunded += Math.max(0, s.poker || 0);
-      s.balance = Math.round(s.balance + refunded + paid); s.inPlay = {}; s.pending = {}; s.poker = 0;
-      this.s = s; this.save();
-      return { refunded, paid, settled };
-    },
-    save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(this.s)); } catch (e) { /* storage unavailable: keep in memory */ } },
-    get balance() { return this.s.balance; },
-    inPlayTotal() { let t = 0; for (const k in this.s.inPlay) t += this.s.inPlay[k] || 0; return t; },
-    take(game, c) {
-      c = Math.round(c); if (c <= 0) return true;
-      if (c > this.s.balance) { toast('Not enough money for that.'); return false; }
-      this.s.balance -= c; this.s.inPlay[game] = (this.s.inPlay[game] || 0) + c; this.changed(); return true;
-    },
-    refund(game, c) {
-      c = Math.min(Math.round(c), this.s.inPlay[game] || 0); if (c <= 0) return;
-      this.s.balance += c; this.s.inPlay[game] -= c; this.changed();
-    },
-    decide(game, ret) { // the result of the round is known (before the animation): saved so a page reload can't undo it
-      this.s.pending[game] = Math.round(ret); this.save();
-    },
-    settle(game, ret) { // ends a round: returns net win/loss
-      ret = Math.round(ret);
-      delete this.s.pending[game];
-      const staked = this.s.inPlay[game] || 0;
-      this.s.inPlay[game] = 0; this.s.balance += ret;
-      const st = this.s.stats; st.rounds++; st.wagered += staked; st.returned += ret;
-      if (ret - staked > st.biggestWin) st.biggestWin = ret - staked;
-      this.changed(); return ret - staked;
-    },
-    pokerBuyIn(c) { c = Math.round(c); if (c > this.s.balance) { toast('Not enough money for that.'); return false; } this.s.balance -= c; this.s.poker += c; this.changed(); return true; },
-    pokerSync(stack) { this.s.poker = stack; this.changed(); },
-    pokerHand(net, wagered) { const st = this.s.stats; st.rounds++; if (net > st.biggestWin) st.biggestWin = net; st.wagered += wagered; st.returned += wagered + net; this.changed(); },
-    pokerCashOut() { this.s.balance += this.s.poker; this.s.poker = 0; this.changed(); },
-    resetHooks: [],
-    reset() { const r = this.s.stats.resets + 1; this.s = this.fresh(); this.s.stats.resets = r; this.resetHooks.forEach(f => f()); this.changed(); },
-    isBroke() { return this.s.balance < 100 && this.inPlayTotal() === 0 && this.s.poker === 0; },
-    changed() {
-      const worth = this.s.balance + this.s.poker;
-      if (worth > this.s.stats.peak) this.s.stats.peak = worth;
-      this.save(); renderBalance(); scheduleBrokeCheck();
-    }
-  };
+  /* ---------------- Wallet (shared with the NOVA casino: see core.js) ---------------- */
+  const START = Core.START;
+  const Wallet = Core.Wallet;
+  Wallet.onChange = () => { renderBalance(); scheduleBrokeCheck(); };
+  Wallet.onMessage = m => toast(m);
   function renderBalance() {
     const b = $('#bal'); if (!b || !Wallet.s) return;
     b.textContent = fmt(Wallet.s.balance);
@@ -124,7 +57,7 @@
     }
   }
   let upShown = false;
-  function upDown() { return Wallet.s.balance + Wallet.inPlayTotal() + Wallet.s.poker - START; }
+  function upDown() { return Wallet.upDown(); }
   let brokeTimer = null;
   function scheduleBrokeCheck() { clearTimeout(brokeTimer); brokeTimer = setTimeout(checkBroke, 1400); }
   function checkBroke() {
@@ -2215,6 +2148,8 @@ ${E.SCRATCH.map(d => '<p><b>' + d.name + ':</b> ' + d.prizes.slice().reverse().m
   function confirmReset() {
     const busy = (App.current && App.current.mod.canLeave && App.current.mod.canLeave());
     if (busy) return toast(busy);
+    Wallet.sync();
+    if (Wallet.otherInPlay() > 0) return toast('A round is still running in your other casino tab. Finish it first.');
     showModal({
       title: 'Start over?', html: '<p>This sets your balance back to <b>' + fmt(START) + '</b>. Bets that are on the table now are cleared.</p>',
       buttons: [{ label: 'Cancel', cls: 'dark' }, {
