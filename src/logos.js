@@ -1,6 +1,6 @@
 /* The two casino logos (SVG), used in the pages and as browser-tab icons. */
 const Logos = {
-  // Golden Ace: comic ace card with a crown, on a yellow burst
+  // Ace: comic ace card with a crown, on a yellow burst
   golden: '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
     '<path d="M50 2l9 15 16-8 1 18 18 1-8 16 14 9-14 9 8 16-18 1-1 18-16-8-9 15-9-15-16 8-1-18-18-1 8-16L2 50l14-9-8-16 18-1 1-18 16 8z" fill="#ffd400" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/>' +
     '<g transform="rotate(-9 50 54)"><rect x="29" y="27" width="42" height="56" rx="6" fill="#111"/><rect x="26" y="24" width="42" height="56" rx="6" fill="#fff" stroke="#111" stroke-width="4"/>' +

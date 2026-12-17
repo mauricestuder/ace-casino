@@ -1,6 +1,6 @@
 /* ============================================================
    SHARED CORE: money formatting + the wallet.
-   Used by both casinos (Golden Ace and NOVA), so they share one balance.
+   Used by both casinos (Ace and NOVA), so they share one balance.
    All money is in whole cents.
    ============================================================ */
 const Core = (function () {

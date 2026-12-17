@@ -299,19 +299,19 @@ footer { text-align: center; color: var(--dim); font-size: 12.5px; padding: 14px
   <a class="nv-logo" id="nvHome" href="#" title="NOVA lobby"><span class="nv-word"><b>NOVA</b><small>ORIGINALS</small></span></a>
   <nav class="nv-nav" id="nvNav" aria-label="Games"></nav>
   <span class="spacer"></span>
-  <div class="nv-bal" title="Your balance (shared with Golden Ace Casino)"><span class="coin">$</span><b id="bal">$0</b><small id="onTable"></small><span id="upDown" class="updown even"></span></div>
+  <div class="nv-bal" title="Your balance (shared with Ace Casino)"><span class="coin">$</span><b id="bal">$0</b><small id="onTable"></small><span id="upDown" class="updown even"></span></div>
   <button class="nv-btn" id="statsBtn" title="Your stats">📊<span class="tx">Stats</span></button>
   <button class="nv-btn" id="resetBtn" title="Start over with $1,000">↺<span class="tx">Reset</span></button>
-  <a class="nv-btn nv-switch" id="toGolden" href="index.html" title="Back to Golden Ace Casino (same balance)">♠<span class="tx">Golden Ace</span></a>
+  <a class="nv-btn nv-switch" id="toGolden" href="index.html" title="Back to Ace Casino (same balance)">♠<span class="tx">Ace Casino</span></a>
 </header>
 <main></main>
-<footer>Play money only: nothing here can be won, lost or paid out in real money. Balance shared with Golden Ace Casino and saved in this browser.</footer>
+<footer>Play money only: nothing here can be won, lost or paid out in real money. Balance shared with Ace Casino and saved in this browser.</footer>
 <div id="modal-bg"></div>
 <div id="toast"></div>
 <script>
 /* The two casino logos (SVG), used in the pages and as browser-tab icons. */
 const Logos = {
-  // Golden Ace: comic ace card with a crown, on a yellow burst
+  // Ace: comic ace card with a crown, on a yellow burst
   golden: '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
     '<path d="M50 2l9 15 16-8 1 18 18 1-8 16 14 9-14 9 8 16-18 1-1 18-16-8-9 15-9-15-16 8-1-18-18-1 8-16L2 50l14-9-8-16 18-1 1-18 16 8z" fill="#ffd400" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/>' +
     '<g transform="rotate(-9 50 54)"><rect x="29" y="27" width="42" height="56" rx="6" fill="#111"/><rect x="26" y="24" width="42" height="56" rx="6" fill="#fff" stroke="#111" stroke-width="4"/>' +
@@ -330,7 +330,7 @@ if (typeof module !== 'undefined') module.exports = Logos;
 
 /* ============================================================
    SHARED CORE: money formatting + the wallet.
-   Used by both casinos (Golden Ace and NOVA), so they share one balance.
+   Used by both casinos (Ace and NOVA), so they share one balance.
    All money is in whole cents.
    ============================================================ */
 const Core = (function () {
@@ -607,7 +607,7 @@ if (typeof module !== 'undefined') module.exports = Nova;
 <script>
 /* ============================================================
    NOVA ORIGINALS — the page (lobby + 7 games)
-   Uses Core.Wallet, so the balance is shared with Golden Ace Casino.
+   Uses Core.Wallet, so the balance is shared with Ace Casino.
    ============================================================ */
 (function () {
   'use strict';
@@ -1347,11 +1347,11 @@ if (typeof module !== 'undefined') module.exports = Nova;
     lobby() {
       $('main').innerHTML =
         '<div class="nv-hero"><div class="big-logo">' + LOGO.replace('nvLogoG', 'nvLogoG2').replace(/url\(#nvLogoG\)/g, 'url(#nvLogoG2)') + '</div><div><h1>NOVA</h1><div class="sub">ORIGINALS</div>' +
-        '<p>Fast, simple games with a 99% payback. Same play-money balance as Golden Ace Casino.</p>' +
+        '<p>Fast, simple games with a 99% payback. Same play-money balance as Ace Casino.</p>' +
         '<div class="pills"><span>⚡ 7 games</span><span>🎯 99% RTP</span><span>🔒 Works offline</span></div></div></div>' +
         '<h2 class="nv-section">Originals</h2><div class="nv-cards">' +
         GAMES.map(g => '<div class="nv-card" data-game="' + g.id + '" style="--g:' + g.g + ';--glow:' + g.glow + '"><span class="rtp">99% RTP</span><div class="art">' + ART[g.id] + '</div><h3>' + g.title + '</h3><p>' + esc(g.desc) + '</p></div>').join('') +
-        '<a class="nv-card golden" href="index.html" data-golden><span class="rtp">CLASSIC</span><div class="art">' + ACE_MINI + '</div><h3>Golden Ace Casino</h3><p>Blackjack, roulette, poker, slots & more. Same balance.</p></a>' +
+        '<a class="nv-card golden" href="index.html" data-golden><span class="rtp">CLASSIC</span><div class="art">' + ACE_MINI + '</div><h3>Ace Casino</h3><p>Blackjack, roulette, poker, slots & more. Same balance.</p></a>' +
         '</div>';
       $$('.nv-card[data-game]').forEach(c => c.onclick = () => this.show(c.dataset.game));
       const ga = $('[data-golden]'); if (ga) ga.onclick = goGolden;
@@ -1376,7 +1376,7 @@ if (typeof module !== 'undefined') module.exports = Nova;
         '<tr><td>Total paid back to you</td><td>' + fmt(s.returned) + '</td></tr>' +
         '<tr><td>Biggest single win</td><td>' + fmt(s.biggestWin) + '</td></tr>' +
         '<tr><td>Times reset</td><td>' + s.resets + '</td></tr></table>' +
-        '<p class="muted">These stats include both casinos (NOVA and Golden Ace).</p>'
+        '<p class="muted">These stats include both casinos (NOVA and Ace Casino).</p>'
     });
   }
   function confirmReset() {
@@ -1385,7 +1385,7 @@ if (typeof module !== 'undefined') module.exports = Nova;
     W.sync();
     if (W.otherInPlay() > 0) return toast('A round is still running in your other casino tab. Finish it first.');
     showModal({
-      title: 'Start over?', html: '<p>This sets your balance (shared with Golden Ace) back to <b>' + fmt(START) + '</b>.</p>',
+      title: 'Start over?', html: '<p>This sets your balance (shared with Ace Casino) back to <b>' + fmt(START) + '</b>.</p>',
       buttons: [{ label: 'Cancel' }, { label: 'Reset to ' + fmt(START), cls: 'red', onClick: () => { W.reset(); toast('Balance reset to ' + fmt(START)); App.show(App.current ? App.current.id : null, false); } }]
     });
   }

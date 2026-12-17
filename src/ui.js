@@ -2123,7 +2123,7 @@ ${E.SCRATCH.map(d => '<p><b>' + d.name + ':</b> ' + d.prizes.slice().reverse().m
       return true;
     },
     lobby() {
-      $('main').innerHTML = '<div class="lobby-title">' + Logos.golden.replace('<svg ', '<svg class="ga-big" ') + '<h1>Golden Ace Casino</h1><p>Choose a game. Every game has a 📖 <b>How to play</b> button.</p></div>' +
+      $('main').innerHTML = '<div class="lobby-title">' + Logos.golden.replace('<svg ', '<svg class="ga-big" ') + '<h1>Ace Casino</h1><p>Choose a game. Every game has a 📖 <b>How to play</b> button.</p></div>' +
         '<div class="games">' + GAMES.map(g => '<div class="game-tile" data-game="' + g.id + '"><span class="tag">' + g.tag + '</span><div class="icon">' + g.icon + '</div><h3>' + g.title + '</h3><p>' + g.desc + '</p></div>').join('') + '</div>' +
         '<a class="nova-banner" href="nova.html" data-nova>' + Logos.nova + '<div><h3>NOVA<small>ORIGINALS</small></h3><p>Our sister casino: Mines, Plinko, Crash, Dice, Limbo, Towers and Coinflip. Same balance.</p></div><span class="go">Play NOVA →</span></a>';
       $$('.game-tile').forEach(t => t.onclick = () => this.show(t.dataset.game));

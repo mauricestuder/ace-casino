@@ -1,6 +1,6 @@
 /* ============================================================
    NOVA ORIGINALS — the page (lobby + 7 games)
-   Uses Core.Wallet, so the balance is shared with Golden Ace Casino.
+   Uses Core.Wallet, so the balance is shared with Ace Casino.
    ============================================================ */
 (function () {
   'use strict';
@@ -740,11 +740,11 @@
     lobby() {
       $('main').innerHTML =
         '<div class="nv-hero"><div class="big-logo">' + LOGO.replace('nvLogoG', 'nvLogoG2').replace(/url\(#nvLogoG\)/g, 'url(#nvLogoG2)') + '</div><div><h1>NOVA</h1><div class="sub">ORIGINALS</div>' +
-        '<p>Fast, simple games with a 99% payback. Same play-money balance as Golden Ace Casino.</p>' +
+        '<p>Fast, simple games with a 99% payback. Same play-money balance as Ace Casino.</p>' +
         '<div class="pills"><span>⚡ 7 games</span><span>🎯 99% RTP</span><span>🔒 Works offline</span></div></div></div>' +
         '<h2 class="nv-section">Originals</h2><div class="nv-cards">' +
         GAMES.map(g => '<div class="nv-card" data-game="' + g.id + '" style="--g:' + g.g + ';--glow:' + g.glow + '"><span class="rtp">99% RTP</span><div class="art">' + ART[g.id] + '</div><h3>' + g.title + '</h3><p>' + esc(g.desc) + '</p></div>').join('') +
-        '<a class="nv-card golden" href="index.html" data-golden><span class="rtp">CLASSIC</span><div class="art">' + ACE_MINI + '</div><h3>Golden Ace Casino</h3><p>Blackjack, roulette, poker, slots & more. Same balance.</p></a>' +
+        '<a class="nv-card golden" href="index.html" data-golden><span class="rtp">CLASSIC</span><div class="art">' + ACE_MINI + '</div><h3>Ace Casino</h3><p>Blackjack, roulette, poker, slots & more. Same balance.</p></a>' +
         '</div>';
       $$('.nv-card[data-game]').forEach(c => c.onclick = () => this.show(c.dataset.game));
       const ga = $('[data-golden]'); if (ga) ga.onclick = goGolden;
@@ -769,7 +769,7 @@
         '<tr><td>Total paid back to you</td><td>' + fmt(s.returned) + '</td></tr>' +
         '<tr><td>Biggest single win</td><td>' + fmt(s.biggestWin) + '</td></tr>' +
         '<tr><td>Times reset</td><td>' + s.resets + '</td></tr></table>' +
-        '<p class="muted">These stats include both casinos (NOVA and Golden Ace).</p>'
+        '<p class="muted">These stats include both casinos (NOVA and Ace Casino).</p>'
     });
   }
   function confirmReset() {
@@ -778,7 +778,7 @@
     W.sync();
     if (W.otherInPlay() > 0) return toast('A round is still running in your other casino tab. Finish it first.');
     showModal({
-      title: 'Start over?', html: '<p>This sets your balance (shared with Golden Ace) back to <b>' + fmt(START) + '</b>.</p>',
+      title: 'Start over?', html: '<p>This sets your balance (shared with Ace Casino) back to <b>' + fmt(START) + '</b>.</p>',
       buttons: [{ label: 'Cancel' }, { label: 'Reset to ' + fmt(START), cls: 'red', onClick: () => { W.reset(); toast('Balance reset to ' + fmt(START)); App.show(App.current ? App.current.id : null, false); } }]
     });
   }

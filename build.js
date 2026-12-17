@@ -1,5 +1,5 @@
 // Builds two self-contained offline files (the GitHub Pages site):
-//   index.html = Golden Ace Casino,  nova.html = NOVA Originals.  They share one balance (src/core.js).
+//   index.html = Ace Casino,  nova.html = NOVA Originals.  They share one balance (src/core.js).
 const fs = require('fs'), path = require('path');
 const src = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
 // Fonts are embedded (base64) so the page looks the same everywhere and needs no internet.
@@ -14,7 +14,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Golden Ace Casino</title>
+<title>Ace Casino</title>
 ${favicon(Logos.golden)}
 <script>
 // Pick the colour theme before the page is drawn (no flash): saved choice, else the device setting.
@@ -27,7 +27,7 @@ ${src('style.css')}
 </head>
 <body>
 <header>
-  <div class="logo" style="cursor:pointer" title="Back to lobby">GOLDEN ACE<span>!</span> <small>CASINO</small></div>
+  <div class="logo" style="cursor:pointer" title="Back to lobby">ACE <small>CASINO</small></div>
   <button class="btn dark small" id="homeBtn">🏠 Lobby</button>
   <a class="btn small nova-btn" id="novaBtn" href="nova.html" title="Our sister casino: Mines, Plinko, Crash and more (same balance)">✦ NOVA</a>
   <span class="spacer"></span>
@@ -71,13 +71,13 @@ ${src('nova.css')}
   <a class="nv-logo" id="nvHome" href="#" title="NOVA lobby"><span class="nv-word"><b>NOVA</b><small>ORIGINALS</small></span></a>
   <nav class="nv-nav" id="nvNav" aria-label="Games"></nav>
   <span class="spacer"></span>
-  <div class="nv-bal" title="Your balance (shared with Golden Ace Casino)"><span class="coin">$</span><b id="bal">$0</b><small id="onTable"></small><span id="upDown" class="updown even"></span></div>
+  <div class="nv-bal" title="Your balance (shared with Ace Casino)"><span class="coin">$</span><b id="bal">$0</b><small id="onTable"></small><span id="upDown" class="updown even"></span></div>
   <button class="nv-btn" id="statsBtn" title="Your stats">📊<span class="tx">Stats</span></button>
   <button class="nv-btn" id="resetBtn" title="Start over with $1,000">↺<span class="tx">Reset</span></button>
-  <a class="nv-btn nv-switch" id="toGolden" href="index.html" title="Back to Golden Ace Casino (same balance)">♠<span class="tx">Golden Ace</span></a>
+  <a class="nv-btn nv-switch" id="toGolden" href="index.html" title="Back to Ace Casino (same balance)">♠<span class="tx">Ace Casino</span></a>
 </header>
 <main></main>
-<footer>Play money only: nothing here can be won, lost or paid out in real money. Balance shared with Golden Ace Casino and saved in this browser.</footer>
+<footer>Play money only: nothing here can be won, lost or paid out in real money. Balance shared with Ace Casino and saved in this browser.</footer>
 <div id="modal-bg"></div>
 <div id="toast"></div>
 <script>
