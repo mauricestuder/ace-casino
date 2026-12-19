@@ -1,5 +1,5 @@
 /* ============================================================
-   NOVA ORIGINALS — the page (lobby + 7 games)
+   NOVA ORIGINALS — the page (lobby, 7 originals + Blackjack and Baccarat)
    Uses Core.Wallet, so the balance is shared with Ace Casino.
    ============================================================ */
 (function () {
@@ -19,7 +19,9 @@
     dice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="16" cy="16" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>',
     limbo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>',
     towers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="15" width="14" height="6" rx="1"/><rect x="7" y="9" width="10" height="6" rx="1"/><rect x="9" y="3" width="6" height="6" rx="1"/></svg>',
-    coinflip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="6" ry="9"/><path d="M12 3c4 0 8 4 8 9s-4 9-8 9"/></svg>'
+    coinflip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="6" ry="9"/><path d="M12 3c4 0 8 4 8 9s-4 9-8 9"/></svg>',
+    blackjack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="11" height="16" rx="2" transform="rotate(-10 8.5 13)"/><rect x="10" y="3" width="11" height="16" rx="2" transform="rotate(8 15.5 11)"/><path d="M15.6 8.2l1.6 2.4-1.9 2.2-1.6-2.4z" fill="currentColor" stroke="none"/></svg>',
+    baccarat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="5" width="9" height="14" rx="2"/><rect x="13" y="5" width="9" height="14" rx="2"/><path d="M5 10h3v4H5zM16 10h3v4h-3z" fill="currentColor" stroke="none"/></svg>'
   };
   const ART = { // big colourful pictures for the lobby cards
     mines: '<svg viewBox="0 0 100 100"><polygon points="22,30 78,30 94,48 50,92 6,48" fill="#4ade80"/><polygon points="22,30 78,30 94,48 6,48" fill="#86efac"/><polygon points="36,30 64,30 72,48 28,48" fill="#bbf7d0"/><polygon points="28,48 72,48 50,92" fill="#22c55e"/><polygon points="6,48 28,48 50,92" fill="#16a34a"/></svg>',
@@ -28,7 +30,9 @@
     dice: '<svg viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" rx="16" fill="#ecfeff" transform="rotate(-12 50 50)"/><g transform="rotate(-12 50 50)" fill="#0e7490"><circle cx="32" cy="32" r="7"/><circle cx="68" cy="32" r="7"/><circle cx="50" cy="50" r="7"/><circle cx="32" cy="68" r="7"/><circle cx="68" cy="68" r="7"/></g></svg>',
     limbo: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#ede9fe"/><circle cx="50" cy="50" r="28" fill="#a78bfa"/><circle cx="50" cy="50" r="16" fill="#ede9fe"/><circle cx="50" cy="50" r="6" fill="#7c3aed"/><path d="M50 50L88 12" stroke="#fde047" stroke-width="5" stroke-linecap="round"/><path d="M88 12l-14 2 12 12z" fill="#fde047"/></svg>',
     towers: '<svg viewBox="0 0 100 100"><rect x="14" y="66" width="72" height="22" rx="5" fill="#fde68a"/><rect x="24" y="42" width="52" height="22" rx="5" fill="#fcd34d"/><rect x="34" y="18" width="32" height="22" rx="5" fill="#fbbf24"/><polygon points="50,2 56,14 44,14" fill="#fff"/></svg>',
-    coinflip: '<svg viewBox="0 0 100 100"><ellipse cx="50" cy="52" rx="34" ry="38" fill="#a16207"/><ellipse cx="46" cy="50" rx="34" ry="38" fill="#fde047"/><ellipse cx="46" cy="50" rx="25" ry="29" fill="none" stroke="#ca8a04" stroke-width="4"/><path d="M46 30l6 13 14 1-11 9 4 14-13-8-13 8 4-14-11-9 14-1z" fill="#ca8a04"/></svg>'
+    coinflip: '<svg viewBox="0 0 100 100"><ellipse cx="50" cy="52" rx="34" ry="38" fill="#a16207"/><ellipse cx="46" cy="50" rx="34" ry="38" fill="#fde047"/><ellipse cx="46" cy="50" rx="25" ry="29" fill="none" stroke="#ca8a04" stroke-width="4"/><path d="M46 30l6 13 14 1-11 9 4 14-13-8-13 8 4-14-11-9 14-1z" fill="#ca8a04"/></svg>',
+    blackjack: '<svg viewBox="0 0 100 100"><g transform="rotate(-14 38 56)"><rect x="12" y="22" width="48" height="68" rx="7" fill="#fff"/><text x="19" y="40" font-size="15" font-weight="900" fill="#111" font-family="system-ui,Arial">A</text><path d="M36 46c7 9 14 13 14 20a7 7 0 0 1-12 5l2 8h-8l2-8a7 7 0 0 1-12-5c0-7 7-11 14-20z" fill="#111"/></g><g transform="rotate(12 64 50)"><rect x="40" y="16" width="48" height="68" rx="7" fill="#fff"/><text x="47" y="34" font-size="15" font-weight="900" fill="#e11d48" font-family="system-ui,Arial">K</text><path d="M64 70c-10-8-16-13-16-20a8 8 0 0 1 16-3 8 8 0 0 1 16 3c0 7-6 12-16 20z" fill="#e11d48"/></g></svg>',
+    baccarat: '<svg viewBox="0 0 100 100"><g transform="rotate(-10 34 52)"><rect x="10" y="20" width="46" height="66" rx="7" fill="#fff"/><text x="17" y="38" font-size="15" font-weight="900" fill="#e11d48" font-family="system-ui,Arial">9</text><path d="M33 44l12 14-12 14-12-14z" fill="#e11d48"/></g><g transform="rotate(10 66 52)"><rect x="44" y="20" width="46" height="66" rx="7" fill="#fff"/><text x="51" y="38" font-size="15" font-weight="900" fill="#111" font-family="system-ui,Arial">8</text><circle cx="67" cy="52" r="6" fill="#111"/><circle cx="61" cy="62" r="6" fill="#111"/><circle cx="73" cy="62" r="6" fill="#111"/><path d="M65 62h4l2 10h-8z" fill="#111"/></g></svg>'
   };
   const GEM = '<svg viewBox="0 0 100 100"><polygon points="22,30 78,30 94,48 50,92 6,48" fill="#22c55e"/><polygon points="22,30 78,30 94,48 6,48" fill="#86efac"/><polygon points="36,30 64,30 72,48 28,48" fill="#dcfce7"/><polygon points="6,48 28,48 50,92" fill="#16a34a"/></svg>';
   const BOMB = '<svg viewBox="0 0 100 100"><g stroke="#fca5a5" stroke-width="7" stroke-linecap="round"><path d="M50 8v14M50 78v14M8 50h14M78 50h14M20 20l10 10M70 70l10 10M80 20 70 30M30 70 20 80"/></g><circle cx="50" cy="50" r="27" fill="#ef4444"/><circle cx="41" cy="41" r="8" fill="#fecaca"/></svg>';
@@ -42,7 +46,9 @@
     { id: 'dice', title: 'Dice', desc: 'Roll over or under. You choose the odds.', g: 'linear-gradient(160deg,#0891b2,#083344)', glow: 'rgba(8,145,178,.6)', mod: Dice },
     { id: 'limbo', title: 'Limbo', desc: 'Pick a target multiplier, up to 10,000×.', g: 'linear-gradient(160deg,#7c3aed,#2e1065)', glow: 'rgba(124,58,237,.6)', mod: Limbo },
     { id: 'towers', title: 'Towers', desc: 'Climb 8 floors. Every floor raises the prize.', g: 'linear-gradient(160deg,#d97706,#451a03)', glow: 'rgba(217,119,6,.6)', mod: Towers },
-    { id: 'coinflip', title: 'Coinflip', desc: 'Heads or tails. Double your bet (1.98×).', g: 'linear-gradient(160deg,#4f46e5,#1e1b4b)', glow: 'rgba(79,70,229,.6)', mod: Coinflip }
+    { id: 'coinflip', title: 'Coinflip', desc: 'Heads or tails. Double your bet (1.98×).', g: 'linear-gradient(160deg,#4f46e5,#1e1b4b)', glow: 'rgba(79,70,229,.6)', mod: Coinflip },
+    { id: 'blackjack', table: true, tag: 'PAYS 3:2', title: 'Blackjack', desc: 'Beat the dealer to 21. Double, split, surrender.', g: 'linear-gradient(160deg,#0d9488,#042f2e)', glow: 'rgba(13,148,136,.6)', mod: Blackjack },
+    { id: 'baccarat', table: true, tag: '8 DECKS', title: 'Baccarat', desc: 'Player or Banker: whose hand gets closest to 9?', g: 'linear-gradient(160deg,#be123c,#4c0519)', glow: 'rgba(190,18,60,.6)', mod: Baccarat }
   ];
 
   /* ---------------- toast, modal ---------------- */
@@ -699,6 +705,356 @@
   }
 
   /* =========================================================
+     PLAYING CARDS (Blackjack + Baccarat)
+     ========================================================= */
+  const E = Engine;
+  const CARD_BACK = '<svg viewBox="0 0 100 100"><path d="M50 14C53 38 62 47 86 50C62 53 53 62 50 86C47 62 38 53 14 50C38 47 47 38 50 14Z" fill="rgba(255,255,255,.85)"/></svg>';
+  // c: card {r, s}; o: { hidden, deal (seconds delay, or false), flip }
+  function cardHTML(c, o) {
+    o = o || {};
+    const anim = o.flip ? ' flip' : (o.deal !== false && o.deal !== undefined ? ' deal' : '');
+    const style = anim === ' deal' && o.deal ? ' style="animation-delay:' + o.deal.toFixed(2) + 's"' : '';
+    if (o.hidden) return '<div class="pc back' + anim + '"' + style + ' aria-label="Face-down card">' + CARD_BACK + '</div>';
+    const R = E.RANK_LABEL[c.r], S = E.SUITS[c.s];
+    return '<div class="pc' + (E.isRed(c) ? ' red' : '') + anim + '"' + style + ' aria-label="' + E.RANK_NAME[c.r] + ' of ' + E.SUIT_NAMES[c.s] + '">' +
+      '<span class="cr">' + R + '<i>' + S + '</i></span><span class="cs">' + S + '</span><span class="cr bot">' + R + '<i>' + S + '</i></span></div>';
+  }
+  // a card animates the first time it is drawn on screen only
+  function showTable(root) {
+    if (!root || !matchMedia('(max-width: 900px)').matches) return;
+    const st = $('.nv-stage', root), top = st.getBoundingClientRect().top + window.scrollY - $('.nv-top').offsetHeight - 4;
+    if (Math.abs(window.scrollY - top) > 8) window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }
+  function dealOnce(c, delay) { if (c._seen) return false; c._seen = true; return delay || 0; }
+  // keyboard shortcuts for the table games (not while typing or while a window is open)
+  function keyOk(e, root) {
+    if (e.ctrlKey || e.metaKey || e.altKey || $('#modal-bg').classList.contains('show')) return false;
+    const t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return false;
+    if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'A')) {
+      if (e.key === 'Enter' && root.contains(t)) return false; // Enter presses the focused button of the game
+      t.blur(); // Space always deals, even right after clicking a menu button or a bet spot
+    }
+    return true;
+  }
+
+  /* =========================================================
+     BLACKJACK — same tested rules engine as Ace Casino:
+     6 decks, dealer stands on all 17s, blackjack pays 3:2, double on any 2 cards,
+     double after split, split up to 4 hands, split aces get one card, late surrender, insurance 2:1.
+     ========================================================= */
+  function Blackjack() {
+    let root = null, shoe = new E.Shoe(6, 0.75), round = null, phase = 'idle', busy = false;
+    let dealerShown = 2, holeHidden = true, holeFlip = false, settled = true;
+    W.resetHooks.push(() => { round = null; phase = 'idle'; busy = false; settled = true; if (root) { setMsg(root, '', ''); render(); } });
+    const inRound = () => busy || phase === 'insurance' || phase === 'player';
+    function canLeave() { return inRound() ? 'Finish the hand first.' : null; }
+
+    // What the round would pay if every unfinished hand stood now (insurance declined).
+    // It is saved, so leaving or reloading in the middle of a hand counts as standing:
+    // the dealer then plays with exactly the cards that are next in the shoe.
+    function standValue() {
+      const s2 = Object.assign(Object.create(Object.getPrototypeOf(shoe)), shoe);
+      const r2 = Object.assign(Object.create(Object.getPrototypeOf(round)), round, {
+        shoe: s2, hands: round.hands.map(h => Object.assign({}, h, { cards: h.cards.slice() })), dealer: round.dealer.slice(), log: []
+      });
+      if (r2.phase === 'insurance') r2.insurance(false);
+      while (r2.phase === 'player') r2.stand();
+      return r2.totalReturn;
+    }
+
+    function mount(el) {
+      root = el;
+      el.innerHTML = layout('blackjack',
+        '<div class="tbl-controls"><div class="result-msg"></div><button class="nv-play" data-play>Deal <kbd>Space</kbd></button>' +
+        '<div class="bj-actions">' +
+        '<button class="act" data-a="hit">Hit <kbd>H</kbd></button><button class="act" data-a="stand">Stand <kbd>S</kbd></button>' +
+        '<button class="act" data-a="double">Double <kbd>D</kbd></button><button class="act" data-a="split">Split <kbd>P</kbd></button></div>' +
+        '<button class="nv-sub" data-a="surrender">Surrender: get half back <kbd>R</kbd></button>' +
+        '<div class="bj-ins" hidden><p>The dealer shows an <b>Ace</b>. Take insurance for <b class="ic"></b>? It pays 2 to 1 if the dealer has Blackjack.</p>' +
+        '<div class="two"><button class="nv-sub" data-ins="1">Yes <kbd>Y</kbd></button><button class="nv-sub" data-ins="0">No <kbd>N</kbd></button></div></div></div>' +
+        '<div class="nv-note shoe-note"></div>',
+        '<div class="felt bj-felt"><div class="bj-side"><div class="bj-lbl">Dealer <span class="tot d-tot"></span></div><div class="cards d-cards"></div></div>' +
+        '<div class="felt-arc"><b>Blackjack pays 3 to 2</b><span>Dealer stands on all 17s · Insurance pays 2 to 1</span></div>' +
+        '<div class="bj-hands"></div></div>');
+      bindBet(el); onBetChange = null;
+      $('[data-play]', el).onclick = deal;
+      $$('[data-a]', el).forEach(b => b.onclick = () => act(b.dataset.a));
+      $$('[data-ins]', el).forEach(b => b.onclick = () => insure(b.dataset.ins === '1'));
+      document.addEventListener('keydown', onKey);
+      render();
+    }
+    function unmount() { root = null; document.removeEventListener('keydown', onKey); }
+    function onKey(e) {
+      if (!root || !keyOk(e, root)) return;
+      const k = e.key.toLowerCase();
+      const map = { h: 'hit', s: 'stand', d: 'double', p: 'split', r: 'surrender' };
+      if ((k === ' ' || k === 'enter') && !inRound()) { e.preventDefault(); deal(); }
+      else if (map[k] && phase === 'player' && !busy) { e.preventDefault(); act(map[k]); }
+      else if ((k === 'y' || k === 'n') && phase === 'insurance') { e.preventDefault(); insure(k === 'y'); }
+    }
+
+    function deal() {
+      if (inRound()) return;
+      const bet = readBet(); if (!bet) return;
+      let shuffled = false;
+      if (shoe.needsShuffle()) { shoe.shuffle(); shuffled = true; }
+      if (!W.take('nbj', bet)) return;
+      round = new E.BlackjackRound(shoe, bet); round.start();
+      // the real dealing order: player, dealer, player, dealer (face down)
+      round.hands[0].cards[0]._dly = 0; round.dealer[0]._dly = 0.16; round.hands[0].cards[1]._dly = 0.32; round.dealer[1]._dly = 0.48;
+      dealerShown = 2; holeHidden = true; holeFlip = false; settled = false; showTable(root);
+      setMsg(root, shuffled ? 'New shoe: the 6 decks were shuffled.' : '', '');
+      after(true);
+    }
+    function act(a) {
+      if (busy || phase !== 'player' || !round) return;
+      const h = round.current();
+      const can = { hit: round.canHit(), stand: true, double: round.canDouble(), split: round.canSplit(), surrender: round.canSurrender() }[a];
+      if (!can) return;
+      if (a === 'double' || a === 'split') {
+        W.sync();
+        if (W.s.balance < h.bet) return toast('Not enough money to ' + a + ': it needs another ' + fmt(h.bet) + '.');
+        if (!W.take('nbj', h.bet)) return;
+      }
+      round[a]();
+      after(false);
+    }
+    function insure(take) {
+      if (busy || phase !== 'insurance' || !round) return;
+      if (take) {
+        const cost = round.insuranceCost(); W.sync();
+        if (cost > W.s.balance) return toast('Not enough money for insurance (' + fmt(cost) + ').');
+        if (!W.take('nbj', cost)) return;
+      }
+      round.insurance(take);
+      if (take && round.phase !== 'done') toast('The dealer does not have Blackjack: the insurance is lost.');
+      after(false);
+    }
+    function after(first) {
+      if (round.phase === 'done') { W.decide('nbj', round.totalReturn); finish(first); }
+      else { W.decide('nbj', standValue()); phase = round.phase; render(); }
+    }
+    async function finish(first) {
+      busy = true; phase = 'dealer'; render();
+      await sleep(first ? 950 : 380);
+      holeHidden = false; holeFlip = true; render(); holeFlip = false;
+      while (dealerShown < round.dealer.length) { await sleep(620); dealerShown++; render(); }
+      await sleep(dealerShown > 2 ? 420 : 300);
+      const r = round, net = W.settle('nbj', r.totalReturn);
+      phase = 'done'; busy = false; settled = true;
+      if (!root) return;
+      const word = { blackjack: 'Blackjack', win: 'Win', push: 'Push', lose: 'Lose', bust: 'Bust', surrender: 'Surrender' };
+      let msg;
+      if (r.hands.length === 1) {
+        const o = r.results[0].outcome;
+        msg = o === 'blackjack' ? 'Blackjack! You win ' + fmt(r.results[0].ret - r.results[0].bet) + '.' :
+          o === 'win' ? (bjTotal(r.dealer) > 21 ? 'Dealer busts! ' : '') + 'You win ' + fmt(r.results[0].ret - r.results[0].bet) + '.' :
+          o === 'push' ? 'Push: your bet is returned.' :
+          o === 'surrender' ? 'You surrendered and got ' + fmt(r.results[0].ret) + ' back.' :
+          o === 'bust' ? 'Bust! You lose ' + fmt(r.results[0].bet) + '.' : (r.dealerHasBJ ? 'Dealer has Blackjack. ' : '') + 'Dealer wins: you lose ' + fmt(r.results[0].bet) + '.';
+      } else msg = r.results.map((x, i) => 'Hand ' + (i + 1) + ': ' + word[x.outcome]).join(' · ') + '.';
+      if (r.insuranceBet) msg += r.insuranceReturn ? ' Insurance pays ' + fmt(r.insuranceReturn) + '.' : ' Insurance lost.';
+      if (r.hands.length > 1 || r.insuranceBet) msg += ' (' + (net > 0 ? '+' : net < 0 ? '−' : '±') + fmt(Math.abs(net)) + ')';
+      setMsg(root, msg, net > 0 ? 'w' : net < 0 ? 'l' : '');
+      addHist(root, net > 0 ? '+' + fmt(net) : net < 0 ? '−' + fmt(-net) : 'Push', net >= 0);
+      render();
+    }
+    const bjTotal = cards => E.bjTotal(cards).total;
+    function totalText(cards, natural) {
+      if (natural) return 'Blackjack';
+      const t = E.bjTotal(cards);
+      if (t.total > 21) return t.total + ' Bust';
+      return t.soft && t.total < 21 ? (t.total - 10) + ' / ' + t.total : String(t.total);
+    }
+    function render() {
+      if (!root) return;
+      lock(root, inRound());
+      const play = $('[data-play]', root);
+      play.disabled = inRound(); play.style.display = inRound() ? 'none' : '';
+      const ins = $('.bj-ins', root); ins.hidden = phase !== 'insurance';
+      if (round) $('.ic', ins).textContent = fmt(round.insuranceCost());
+      const can = phase === 'player' && !busy && round;
+      $('.bj-actions', root).style.display = inRound() && phase !== 'insurance' ? '' : 'none';
+      $('[data-a="surrender"]', root).style.display = inRound() && phase !== 'insurance' ? '' : 'none';
+      $$('[data-a]', root).forEach(b => {
+        const a = b.dataset.a;
+        b.disabled = !can || !{ hit: round.canHit(), stand: true, double: round.canDouble(), split: round.canSplit(), surrender: round.canSurrender() }[a];
+      });
+      $('.shoe-note', root).textContent = 'Shoe: 6 decks, ' + shoe.remaining() + ' cards left. Shuffled when the cut card comes out.';
+      // dealer
+      const dc = $('.d-cards', root), dt = $('.d-tot', root);
+      if (!round) { dc.innerHTML = '<div class="pc slot"></div><div class="pc slot"></div>'; dt.textContent = ''; dt.className = 'tot d-tot'; }
+      else {
+        const shown = round.dealer.slice(0, dealerShown);
+        dc.innerHTML = shown.map((c, i) => {
+          if (i === 1 && holeHidden) { const d = round._holeSeen ? false : c._dly; round._holeSeen = true; return cardHTML(c, { hidden: true, deal: d }); }
+          if (i === 1 && holeFlip) return cardHTML(c, { flip: true });
+          if (i === 1) return cardHTML(c, { deal: false });
+          return cardHTML(c, { deal: dealOnce(c, c._dly) });
+        }).join('');
+        const vis = holeHidden ? [round.dealer[0]] : shown;
+        const nat = !holeHidden && E.bjIsNatural(round.dealer);
+        dt.textContent = totalText(vis, nat);
+        dt.className = 'tot d-tot' + (bjTotal(vis) > 21 ? ' bust' : nat ? ' bj' : '');
+      }
+      // player hands
+      const hs = $('.bj-hands', root);
+      if (!round) { hs.innerHTML = '<div class="bj-hand"><div class="cards"><div class="pc slot"></div><div class="pc slot"></div></div><div class="bj-lbl">Place your bet and press Deal</div></div>'; return; }
+      hs.innerHTML = round.hands.map((h, i) => {
+        const nat = E.bjIsNatural(h.cards) && !h.fromSplit, t = bjTotal(h.cards);
+        const active = phase === 'player' && i === round.active && round.hands.length > 1;
+        const res = settled && round.results ? round.results[i] : null;
+        let tag = '';
+        if (res) {
+          const o = res.outcome, good = o === 'win' || o === 'blackjack';
+          tag = '<span class="res ' + (good ? 'w' : o === 'push' ? 'p' : 'l') + '">' + (good ? '+' + fmt(res.ret - res.bet) : o === 'push' ? 'Push' : o === 'surrender' ? '−' + fmt(res.bet - res.ret) : '−' + fmt(res.bet)) + '</span>';
+        }
+        return '<div class="bj-hand' + (active ? ' active' : '') + (res && (res.outcome === 'lose' || res.outcome === 'bust') ? ' lost' : '') + '">' +
+          '<div class="cards">' + h.cards.map(c => cardHTML(c, { deal: dealOnce(c, c._dly) })).join('') + '</div>' +
+          '<div class="bj-lbl"><span class="tot' + (t > 21 ? ' bust' : nat ? ' bj' : '') + '">' + totalText(h.cards, nat) + '</span>' +
+          '<span class="stake">' + fmt(h.bet) + (h.doubled ? ' · doubled' : '') + '</span>' + tag + '</div></div>';
+      }).join('');
+    }
+    return {
+      mount, unmount, canLeave, refresh: () => { if (root && !busy) render(); },
+      debug: () => ({ phase, busy, hands: round && round.hands.map(h => ({ cards: h.cards.map(c => c.r), bet: h.bet, done: h.done })), dealer: round && round.dealer.map(c => c.r), active: round && round.active, total: round && round.totalReturn, standValue: round && round.phase !== 'done' ? standValue() : null }),
+      _round: () => round, _shoe: () => shoe
+    };
+  }
+
+  /* =========================================================
+     BACCARAT (Punto Banco) — 8 decks, standard drawing rules (same tested engine as Ace Casino).
+     ========================================================= */
+  function Baccarat() {
+    const SPOTS = { player: 'Player', banker: 'Banker', tie: 'Tie', ppair: 'Player Pair', bpair: 'Banker Pair' };
+    const PAYS = { player: '1 to 1', banker: '0.95 to 1', tie: '8 to 1', ppair: '11 to 1', bpair: '11 to 1' };
+    let root = null, shoe = new E.Shoe(8, 0.8), bets = {}, shownBets = null, last = null, busy = false, res = null, shownP = 0, shownB = 0, won = null, road = [];
+    W.resetHooks.push(() => { bets = {}; shownBets = null; last = null; res = null; won = null; busy = false; if (root) { setMsg(root, '', ''); render(); } });
+    const total = () => Object.values(bets).reduce((a, b) => a + b, 0);
+    function canLeave() { return busy ? 'Wait for the cards.' : null; }
+    function giveBack() { const t = total(); if (t > 0) W.refund('nbac', t); bets = {}; }
+    function mount(el) {
+      root = el;
+      el.innerHTML = layout('baccarat',
+        '<div class="nv-note">Tap a spot on the table to put your bet amount on it. Tap again to add more. <b>Clear bets</b> takes them back (on a computer you can also right-click one spot).</div>' +
+        '<div class="field"><div class="lbl"><span>Total bet</span><span class="tb"></span></div></div>' +
+        '<div class="tbl-controls"><div class="result-msg"></div><button class="nv-play" data-play>Deal <kbd>Space</kbd></button>' +
+        '<div class="two"><button class="nv-sub" data-clear>Clear bets</button><button class="nv-sub" data-rebet>Rebet</button></div></div>' +
+        '<div class="nv-note shoe-note"></div>',
+        '<div class="felt bac-felt"><div class="bac-hands">' +
+        '<div class="bac-side p"><div class="bac-lbl">Player <b class="pt"></b></div><div class="cards p-cards"></div></div>' +
+        '<div class="bac-side b"><div class="bac-lbl">Banker <b class="bt"></b></div><div class="cards b-cards"></div></div></div>' +
+        '<div class="bac-spots">' + Object.keys(SPOTS).map(k => '<button class="spot ' + k + '" data-spot="' + k + '"><b>' + SPOTS[k] + '</b><small>pays ' + PAYS[k] + '</small><span class="chip"></span></button>').join('') + '</div>' +
+        '<div class="bac-road-wrap"><div class="bac-road"></div><div class="bac-count"></div></div></div>');
+      bindBet(el); onBetChange = null;
+      $$('[data-spot]', el).forEach(b => {
+        b.onclick = () => place(b.dataset.spot);
+        b.oncontextmenu = e => { e.preventDefault(); remove(b.dataset.spot); };
+      });
+      $('[data-play]', el).onclick = deal;
+      $('[data-clear]', el).onclick = () => { if (busy) return; giveBack(); render(); };
+      $('[data-rebet]', el).onclick = rebet;
+      document.addEventListener('keydown', onKey);
+      render();
+    }
+    function unmount() { if (!busy) giveBack(); root = null; document.removeEventListener('keydown', onKey); }
+    function onKey(e) { if (root && keyOk(e, root) && (e.key === ' ' || e.key === 'Enter') && !busy) { e.preventDefault(); deal(); } }
+    function freshTable() { if (res) { res = null; won = null; shownBets = null; setMsg(root, '', ''); } }
+    function place(spot) {
+      if (busy) return;
+      readInput(); W.sync();
+      freshTable();
+      const cur = bets[spot] || 0;
+      let add = betC;
+      if (cur + add > N.MAX_BET) { add = N.MAX_BET - cur; toast('The most on one spot is ' + fmt(N.MAX_BET) + '.'); }
+      if (add <= 0) return render();
+      if (add > W.s.balance) { toast('Not enough money: your balance is ' + fmt(W.s.balance) + '.'); return render(); }
+      if (!W.take('nbac', add)) return render();
+      bets[spot] = cur + add; render();
+    }
+    function remove(spot) { if (busy || !bets[spot]) return; W.refund('nbac', bets[spot]); delete bets[spot]; render(); }
+    function rebet() {
+      if (busy) return;
+      if (!last) return toast('No bets to repeat yet.');
+      freshTable();
+      const need = Object.values(last).reduce((a, b) => a + b, 0);
+      W.sync();
+      if (need > W.s.balance + total()) return toast('Not enough money to repeat ' + fmt(need) + '.');
+      giveBack();
+      if (!W.take('nbac', need)) return render();
+      bets = Object.assign({}, last); render();
+    }
+    async function deal() {
+      if (busy) return;
+      const t = total();
+      if (!t) return toast(last ? 'Put a bet on the table first (or press Rebet).' : 'Click Player, Banker or Tie on the table to place a bet first.');
+      let shuffled = false;
+      if (shoe.needsShuffle()) { shoe.shuffle(); shuffled = true; }
+      res = E.playBaccarat(() => shoe.draw());
+      let ret = 0; for (const k in bets) ret += E.baccaratReturn(k, bets[k], res);
+      W.decide('nbac', ret); // the result is known now: a reload pays it out
+      last = Object.assign({}, bets); won = null; shownP = 0; shownB = 0;
+      busy = true; setMsg(root, shuffled ? 'New shoe: the 8 decks were shuffled.' : '', ''); render(); showTable(root);
+      const steps = [['p', 0], ['b', 0], ['p', 1], ['b', 1]];
+      for (const [s] of steps) { await sleep(430); if (s === 'p') shownP++; else shownB++; render(); }
+      if (res.player.length > 2) { await sleep(800); shownP++; render(); }
+      if (res.banker.length > 2) { await sleep(800); shownB++; render(); }
+      await sleep(450);
+      const placed = bets, net = W.settle('nbac', ret);
+      won = res.winner; shownBets = placed; bets = {}; busy = false;
+      road.push(res.winner); if (road.length > 60) road.shift();
+      if (!root) return;
+      const head = res.winner === 'tie' ? 'Tie, ' + res.pTotal + ' to ' + res.bTotal + '.' : (res.winner === 'player' ? 'Player' : 'Banker') + ' wins ' + Math.max(res.pTotal, res.bTotal) + ' to ' + Math.min(res.pTotal, res.bTotal) + (res.natural ? ' (natural)' : '') + '.';
+      const onlyPB = Object.keys(placed).every(k => k === 'player' || k === 'banker');
+      const tail = net > 0 ? ' You win ' + fmt(ret) + ' (+' + fmt(net) + ')' : net < 0 ? (ret > 0 ? ' You get ' + fmt(ret) + ' back (−' + fmt(-net) + ')' : ' You lose ' + fmt(-net)) : (res.winner === 'tie' && onlyPB ? ' Your bet is returned.' : ' You break even.');
+      setMsg(root, head + tail, net > 0 ? 'w' : net < 0 ? 'l' : '');
+      render();
+    }
+    function render() {
+      if (!root) return;
+      lock(root, busy);
+      const t = total();
+      $('.tb', root).textContent = fmt(t);
+      $('[data-play]', root).disabled = busy;
+      $('[data-clear]', root).disabled = busy || !t;
+      $('[data-rebet]', root).disabled = busy || !last;
+      $$('[data-spot]', root).forEach(b => {
+        const k = b.dataset.spot, amt = bets[k] || (shownBets && !busy && !total() ? shownBets[k] || 0 : 0);
+        b.disabled = busy;
+        const winSpot = won && ((k === won) || (k === 'ppair' && res && res.player[0].r === res.player[1].r) || (k === 'bpair' && res && res.banker[0].r === res.banker[1].r));
+        b.classList.toggle('won', !!winSpot);
+        b.classList.toggle('has', amt > 0);
+        $('.chip', b).textContent = amt ? fmt(amt) : '';
+      });
+      $('.shoe-note', root).textContent = 'Shoe: 8 decks, ' + shoe.remaining() + ' cards left.';
+      const pc = $('.p-cards', root), bc = $('.b-cards', root);
+      if (!res) {
+        pc.innerHTML = bc.innerHTML = '<div class="pc slot"></div><div class="pc slot"></div>';
+        $('.pt', root).textContent = $('.bt', root).textContent = '';
+      } else {
+        const P = res.player.slice(0, shownP), B = res.banker.slice(0, shownB);
+        pc.innerHTML = P.map((c, i) => cardHTML(c, { deal: dealOnce(c, 0) }).replace('class="pc', 'class="pc' + (i === 2 ? ' third' : ''))).join('');
+        bc.innerHTML = B.map((c, i) => cardHTML(c, { deal: dealOnce(c, 0) }).replace('class="pc', 'class="pc' + (i === 2 ? ' third' : ''))).join('');
+        $('.pt', root).textContent = P.length ? E.bacTotal(P) : '';
+        $('.bt', root).textContent = B.length ? E.bacTotal(B) : '';
+      }
+      $('.bac-side.p', root).classList.toggle('won', won === 'player');
+      $('.bac-side.b', root).classList.toggle('won', won === 'banker');
+      $$('.bac-side', root).forEach(s => s.classList.toggle('tie', won === 'tie'));
+      // bead road: the results of this session, column by column (6 per column)
+      const L = { player: 'P', banker: 'B', tie: 'T' }, shownRoad = road.slice(-48);
+      $('.bac-road', root).innerHTML = Array.from({ length: 48 }, (_, i) => { const r = shownRoad[i]; return '<span' + (r ? ' class="' + r + '"' : '') + '>' + (r ? L[r] : '') + '</span>'; }).join('');
+      const cnt = w => road.filter(x => x === w).length;
+      $('.bac-count', root).innerHTML = '<span class="player">Player ' + cnt('player') + '</span><span class="banker">Banker ' + cnt('banker') + '</span><span class="tie">Tie ' + cnt('tie') + '</span>';
+    }
+    return {
+      _shoe: () => shoe, mount, unmount, canLeave, refresh: () => { if (root && !busy) render(); }, beforeLeave: () => { if (!busy) giveBack(); },
+      debug: () => ({ busy, bets: Object.assign({}, bets), res: res && { p: res.player.map(c => c.r), b: res.banker.map(c => c.r), winner: res.winner, pt: res.pTotal, bt: res.bTotal }, road: road.slice() })
+    };
+  }
+
+  /* =========================================================
      RULES
      ========================================================= */
   const RTP = '<p class="muted">Like the "originals" on online casinos, this game pays back about 99% of what is bet over a long time (1% house edge). Results come from your browser\'s secure random numbers.</p>';
@@ -709,7 +1065,28 @@
     dice: '<p>A number from <b>0.00 to 99.99</b> is rolled.</p><ul><li><b>Roll under</b>: you win if the roll is lower than your target.</li><li><b>Roll over</b>: you win if the roll is higher than your target. Switch with ⇄.</li><li>Drag the slider, or type the target, the win chance or the multiplier.</li></ul><p>Multiplier = 99 ÷ win chance. So a 50% chance pays 1.98×, a 10% chance pays 9.9×, a 90% chance pays 1.1×.</p>' + RTP,
     limbo: '<p>Pick a <b>target multiplier</b> (1.01× – 10,000×) and press Bet. A random multiplier is drawn.</p><ul><li>If it is <b>equal to or higher</b> than your target, you win bet × target.</li><li>Otherwise you lose the bet.</li></ul><p>Win chance = 99% ÷ target. A 2× target wins 49.5% of the time, a 100× target wins 0.99% of the time.</p>' + RTP,
     towers: '<p>Climb a tower of 8 floors. Each floor has a row of tiles; some hide <b>bombs</b>.</p><ul><li>Press <b>Bet</b>, then pick one tile on the bottom floor. Safe? You move up a floor and the multiplier grows.</li><li>Press <b>Cash out</b> any time after the first floor.</li><li>Pick a bomb and you lose the bet.</li></ul><table><tr><th>Difficulty</th><th>Tiles / bombs</th><th>Top floor pays</th></tr>' + Object.keys(N.TOWER_LEVELS).map(k => { const L = N.TOWER_LEVELS[k]; return '<tr><td>' + L.label + '</td><td>' + L.tiles + ' / ' + L.bombs + '</td><td>' + N.m4Text(N.towerM4(k, 8)) + '</td></tr>'; }).join('') + '</table><p>Leaving the page mid-climb counts as cashing out.</p>' + RTP,
-    coinflip: '<p>Pick <b>Heads</b> (★) or <b>Tails</b> (☾) and flip. If the coin lands on your side, you win 1.98× your bet. Each side has exactly a 50% chance.</p>' + RTP
+    coinflip: '<p>Pick <b>Heads</b> (★) or <b>Tails</b> (☾) and flip. If the coin lands on your side, you win 1.98× your bet. Each side has exactly a 50% chance.</p>' + RTP,
+    blackjack: '<p>Get closer to <b>21</b> than the dealer without going over.</p>' +
+      '<h3>Card values</h3><ul><li>2–10 count as their number. J, Q and K count as 10.</li><li>An Ace counts as 11 or 1, whichever is better. A hand with an Ace counted as 11 is <b>soft</b> (shown as "7 / 17").</li></ul>' +
+      '<h3>How a round goes</h3><ul><li>Set your bet and press <b>Deal</b>. You get two cards face up, the dealer one face up and one face down.</li>' +
+      '<li><b>Hit</b>: take another card. <b>Stand</b>: keep your hand.</li><li><b>Double</b>: double your bet on your first two cards and get exactly one more card.</li>' +
+      '<li><b>Split</b>: two cards of the same value become two hands, each with its own bet (up to 4 hands). Split Aces get one card each.</li>' +
+      '<li><b>Surrender</b>: give up your first two cards and get half your bet back.</li>' +
+      '<li>If the dealer shows an Ace or a 10-value card, the dealer checks for Blackjack first. If the dealer has it, the round ends right away and you only lose your first bet.</li>' +
+      '<li>The dealer draws until 17 or more and stands on all 17s (also soft 17).</li></ul>' +
+      '<h3>Payouts</h3><table><tr><th>Result</th><th>Pays</th></tr><tr><td>Blackjack (Ace + 10-value card as your first two cards)</td><td>3 to 2</td></tr><tr><td>Win</td><td>1 to 1</td></tr><tr><td>Insurance (when the dealer has Blackjack)</td><td>2 to 1</td></tr><tr><td>Tie (push)</td><td>Bet returned</td></tr></table>' +
+      '<p>An Ace and a 10 after a split counts as 21, not Blackjack.</p>' +
+      '<h3>Keyboard</h3><p><b>Space</b> deal · <b>H</b> hit · <b>S</b> stand · <b>D</b> double · <b>P</b> split · <b>R</b> surrender · <b>Y</b>/<b>N</b> insurance.</p>' +
+      '<p>Leaving or reloading the page in the middle of a hand counts as <b>standing</b> on every unfinished hand.</p>' +
+      '<p class="muted">6 decks, shuffled when the cut card comes out (about ¾ through the shoe). With perfect basic strategy the house edge is about 0.4%, so the game pays back about 99.6%. Cards come from your browser\'s secure random numbers.</p>',
+    baccarat: '<p>Two hands are dealt: <b>Player</b> and <b>Banker</b>. You bet on which one ends closer to <b>9</b>. You don\'t make any choices during the hand: the drawing rules are fixed.</p>' +
+      '<h3>Card values</h3><ul><li>Ace = 1, 2–9 = their number, 10/J/Q/K = 0.</li><li>Only the last digit of the total counts: 7 + 8 = 15 → <b>5</b>.</li></ul>' +
+      '<h3>Drawing rules</h3><ul><li>If either hand has 8 or 9 with its first two cards (a <b>natural</b>), both stand.</li><li>Player draws a third card on 0–5 and stands on 6–7.</li>' +
+      '<li>If Player stood, Banker draws on 0–5. If Player drew, Banker follows the standard table (for example, Banker on 3 draws unless Player\'s third card was an 8).</li></ul>' +
+      '<h3>Payouts</h3><table><tr><th>Bet</th><th>Pays</th><th>Payback</th></tr><tr><td>Player</td><td>1 to 1</td><td>98.76%</td></tr><tr><td>Banker</td><td>0.95 to 1 (5% commission)</td><td>98.94%</td></tr><tr><td>Tie</td><td>8 to 1</td><td>85.64%</td></tr><tr><td>Player Pair / Banker Pair (first two cards are a pair)</td><td>11 to 1</td><td>89.64%</td></tr></table>' +
+      '<p>On a <b>tie</b>, Player and Banker bets are returned.</p>' +
+      '<h3>Playing</h3><p>Click or tap spots on the table to put your bet amount on them (you can bet on several). <b>Clear bets</b> takes them back; on a computer, right-click one spot to take just that one back. <b>Space</b> deals. <b>Rebet</b> repeats your last bets.</p>' +
+      '<p class="muted">8 decks, shuffled when about 80% have been used. Once the cards are dealt, the result is final: reloading the page pays it out.</p>'
   };
   function showRules(id) { const g = GAMES.find(x => x.id === id); showModal({ title: 'How to play: ' + g.title, html: RULES[id] }); }
 
@@ -740,13 +1117,14 @@
     lobby() {
       $('main').innerHTML =
         '<div class="nv-hero"><div class="big-logo">' + LOGO.replace('nvLogoG', 'nvLogoG2').replace(/url\(#nvLogoG\)/g, 'url(#nvLogoG2)') + '</div><div><h1>NOVA</h1><div class="sub">ORIGINALS</div>' +
-        '<p>Fast, simple games with a 99% payback. Same play-money balance as Ace Casino.</p>' +
-        '<div class="pills"><span>⚡ 7 games</span><span>🎯 99% RTP</span><span>🔒 Works offline</span></div></div></div>' +
-        '<h2 class="nv-section">Originals</h2><div class="nv-cards">' +
-        GAMES.map(g => '<div class="nv-card" data-game="' + g.id + '" style="--g:' + g.g + ';--glow:' + g.glow + '"><span class="rtp">99% RTP</span><div class="art">' + ART[g.id] + '</div><h3>' + g.title + '</h3><p>' + esc(g.desc) + '</p></div>').join('') +
+        '<p>Fast, simple originals with a 99% payback, plus Blackjack and Baccarat tables. Same play-money balance as Ace Casino.</p>' +
+        '<div class="pills"><span>⚡ ' + GAMES.length + ' games</span><span>🎯 99% RTP originals</span><span>🔒 Works offline</span></div></div></div>' +
+        '<h2 class="nv-section">Originals</h2><div class="nv-cards">' + GAMES.filter(g => !g.table).map(card).join('') + '</div>' +
+        '<h2 class="nv-section" style="margin-top:26px">Table games</h2><div class="nv-cards">' + GAMES.filter(g => g.table).map(card).join('') +
         '<a class="nv-card golden" href="index.html" data-golden><span class="rtp">CLASSIC</span><div class="art">' + ACE_MINI + '</div><h3>Ace Casino</h3><p>Blackjack, roulette, poker, slots & more. Same balance.</p></a>' +
         '</div>';
       $$('.nv-card[data-game]').forEach(c => c.onclick = () => this.show(c.dataset.game));
+      function card(g) { return '<div class="nv-card" data-game="' + g.id + '" style="--g:' + g.g + ';--glow:' + g.glow + '"><span class="rtp">' + (g.tag || '99% RTP') + '</span><div class="art">' + ART[g.id] + '</div><h3>' + g.title + '</h3><p>' + esc(g.desc) + '</p></div>'; }
       const ga = $('[data-golden]'); if (ga) ga.onclick = goGolden;
     }
   };
@@ -755,6 +1133,7 @@
   function goGolden(e) {
     const why = App.current && App.current.mod.canLeave && App.current.mod.canLeave();
     if (why) { if (e) e.preventDefault(); toast(why); return; }
+    if (App.current && App.current.mod.beforeLeave) App.current.mod.beforeLeave(); // chips on the baccarat table go back to the balance
     Core.leaveTab();
   }
   function showStats() {
@@ -786,7 +1165,7 @@
   function init() {
     const back = W.load();
     $('#nvHome').insertAdjacentHTML('afterbegin', LOGO);
-    $('#nvNav').innerHTML = GAMES.map(g => '<button data-game="' + g.id + '">' + ICON[g.id] + g.title + '</button>').join('');
+    $('#nvNav').innerHTML = GAMES.map((g, i) => (g.table && !GAMES[i - 1].table ? '<i class="nv-sep"></i>' : '') + '<button data-game="' + g.id + '">' + ICON[g.id] + g.title + '</button>').join('');
     $$('#nvNav button').forEach(b => b.onclick = () => App.show(b.dataset.game));
     $('#nvHome').onclick = e => { e.preventDefault(); App.show(null); };
     $('#toGolden').onclick = goGolden;

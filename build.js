@@ -83,6 +83,7 @@ ${src('nova.css')}
 <script>
 ${src('logos.js')}
 ${src('core.js')}
+${src('engine.js')}
 ${src('nova-engine.js')}
 </script>
 <script>

@@ -65,13 +65,13 @@ ok(N.pay(1000, 19800) === 1980 && N.pay(10, 15000) === 15 && N.pay(1000000, 1000
   const setBet = c => page.evaluate(c => NovaApp.setBet(c, true), c);
   const open = async id => { await page.click('#nvNav button[data-game="' + id + '"]'); await sleep(150); };
 
-  ok(await page.locator('.nv-card[data-game]').count() === 7, 'NOVA lobby shows 7 games');
+  ok(await page.locator('.nv-card[data-game]').count() === 9, 'NOVA lobby shows 9 games (7 originals + Blackjack and Baccarat)');
   ok(await page.locator('.nv-logo svg').count() === 1 && await page.locator('.nv-hero svg').count() === 1, 'NOVA logo in the top bar and the lobby');
   ok(await page.textContent('#bal') === '$1,000', 'starts with $1,000');
   await page.screenshot({ path: SHOTS + '/nova-lobby.png' });
 
   // rules for every game
-  for (const id of ['mines', 'plinko', 'crash', 'dice', 'limbo', 'towers', 'coinflip']) {
+  for (const id of ['mines', 'plinko', 'crash', 'dice', 'limbo', 'towers', 'coinflip', 'blackjack', 'baccarat']) {
     await open(id); await page.click('[data-rules]'); await page.waitForSelector('#modal-bg.show');
     ok((await page.textContent('.modal')).length > 150, id + ': How to play opens'); await page.keyboard.press('Escape');
   }
@@ -162,6 +162,126 @@ ok(N.pay(1000, 19800) === 1980 && N.pay(10, 15000) === 15 && N.pay(1000000, 1000
   // reload during a crash round with no cash out = lost; balance + stats stay right
   { await page.click('[data-play]'); await sleep(50); await page.reload(); await sleep(400); await inv('reload mid-crash'); }
 
+  /* ---------------- BLACKJACK ---------------- */
+  const bj = () => page.evaluate(() => NovaApp.App.mods.blackjack.debug());
+  const bjWait = async () => { for (let k = 0; k < 200; k++) { const d = await bj(); if (!d.busy && d.phase !== 'dealer') return d; await sleep(50); } return bj(); };
+  // put chosen cards on top of the shoe (ranks; 14 = Ace), then ordinary cards after them
+  const rig = (mod, ranks) => page.evaluate(({ mod, ranks }) => {
+    const s = NovaApp.App.mods[mod]._shoe();
+    s.cards = ranks.map((r, i) => ({ r, s: i % 4 })).concat(Array.from({ length: 200 }, (_, i) => ({ r: 2 + (i % 13), s: i % 4 })));
+    s.pos = 0; s.cut = s.cards.length - 20;
+  }, { mod, ranks });
+  await open('blackjack'); await setBet(1000);
+  { // natural blackjack pays 3 to 2
+    const b0 = (await W()).balance; await rig('blackjack', [14, 9, 13, 7]);
+    await page.click('[data-play]'); await bjWait();
+    ok((await W()).balance === b0 + 1500, 'blackjack: A+K pays 3 to 2 ($10 bet wins $15)');
+    ok(/Blackjack! You win \$15/.test(await page.textContent('.result-msg')), 'blackjack: message says Blackjack! You win $15');
+  }
+  { // split 8s, double the first hand to 21, stand the second on 10; dealer 16 draws 9 and busts
+    const b0 = (await W()).balance; await rig('blackjack', [8, 6, 8, 10, 3, 2, 10, 9]);
+    await page.click('[data-play]'); await bjWait();
+    ok(!(await page.isDisabled('[data-a="split"]')), 'blackjack: split offered on 8, 8');
+    await page.click('[data-a="split"]'); let d = await bj();
+    ok(d.hands.length === 2 && d.hands[0].cards.join() === '8,3' && d.hands[1].cards.join() === '8,2', 'blackjack: split into 8,3 and 8,2');
+    ok((await W()).inPlay.nbj === 2000, 'blackjack: split takes a second $10');
+    await page.keyboard.press('d'); d = await bj();
+    ok(d.hands[0].bet === 2000 && d.hands[0].cards.join() === '8,3,10' && d.active === 1, 'blackjack: D key doubles the first hand (8,3,10 = 21) and moves on');
+    await page.keyboard.press('s'); await bjWait();
+    const w = await W(); ok(w.balance === b0 + 3000 && !w.inPlay.nbj, 'blackjack: dealer busts, both hands win: +$30 (got ' + (w.balance - b0) + ')');
+    ok(await page.locator('.bj-hand').count() === 2 && await page.locator('.res.w').count() === 2, 'blackjack: both hands show their win');
+  }
+  { // insurance: dealer has blackjack, the insured hand breaks even
+    const b0 = (await W()).balance; await rig('blackjack', [10, 14, 9, 13]);
+    await page.click('[data-play]'); await sleep(200);
+    ok((await bj()).phase === 'insurance' && await page.isVisible('.bj-ins'), 'blackjack: insurance offered when the dealer shows an Ace');
+    await page.keyboard.press('y'); await bjWait();
+    const w = await W(); ok(w.balance === b0 && !w.inPlay.nbj, 'blackjack: insurance $5 pays $15, hand loses $10: even (got ' + (w.balance - b0) + ')');
+  }
+  { // surrender gives half back
+    const b0 = (await W()).balance; await rig('blackjack', [10, 10, 6, 7]);
+    await page.click('[data-play]'); await bjWait(); await page.click('[data-a="surrender"]'); await bjWait();
+    ok((await W()).balance === b0 - 500, 'blackjack: surrender loses half ($5)');
+  }
+  { // dealer peeks: dealer blackjack with a 10 up ends the round at once, only the first bet is lost
+    const b0 = (await W()).balance; await rig('blackjack', [9, 10, 9, 14]);
+    await page.click('[data-play]'); await bjWait();
+    ok((await W()).balance === b0 - 1000 && (await bj()).phase === 'done', 'blackjack: dealer blackjack (10 up) wins right away');
+  }
+  { // leaving / reloading in the middle of a hand counts as standing
+    await rig('blackjack', [10, 10, 8, 7, 5]);
+    const b0 = (await W()).balance; await page.click('[data-play]'); await bjWait();
+    const d = await bj(); ok(d.standValue === 2000 && (await W()).pending.nbj === 2000, 'blackjack: 18 vs dealer 17: a reload now would pay $20 (pending ' + (await W()).pending.nbj + ')');
+    ok(await page.evaluate(() => NovaApp.App.show(null)) === false, 'blackjack: cannot leave mid-hand');
+    await page.reload(); await sleep(400);
+    ok((await W()).balance === b0 + 1000, 'blackjack: reload mid-hand = stand: won $10');
+    await inv('blackjack reload');
+  }
+  { // many random rounds with simple play: the money must always add up
+    await page.reload(); await sleep(300); await open('blackjack'); await setBet(500);
+    for (let i = 0; i < 25; i++) {
+      await page.keyboard.press('Space'); let d = await bjWait();
+      for (let g = 0; g < 12 && (d.phase === 'player' || d.phase === 'insurance'); g++) {
+        if (d.phase === 'insurance') await page.keyboard.press(i % 2 ? 'y' : 'n');
+        else {
+          const h = d.hands[d.active], t = await page.evaluate(c => Engine.bjTotal(c.map(r => ({ r, s: 0 }))).total, h.cards);
+          const can = async a => !(await page.isDisabled('[data-a="' + a + '"]'));
+          if (await can('split') && i % 3 === 0) await page.click('[data-a="split"]');
+          else if (t >= 9 && t <= 11 && await can('double')) await page.click('[data-a="double"]');
+          else if (t < 17) await page.click('[data-a="hit"]'); else await page.click('[data-a="stand"]');
+        }
+        d = await bjWait();
+      }
+      const w = await W(); if (w.inPlay.nbj) ok(false, 'blackjack round ' + i + ' left money in play');
+    }
+    await inv('25 blackjack rounds');
+    await page.screenshot({ path: SHOTS + '/nova-blackjack.png' });
+  }
+
+  /* ---------------- BACCARAT ---------------- */
+  await open('baccarat'); await setBet(1000);
+  const bac = () => page.evaluate(() => NovaApp.App.mods.baccarat.debug());
+  const bacWait = async () => { await sleep(100); for (let k = 0; k < 200 && (await bac()).busy; k++) await sleep(50); };
+  { // banker natural 9 vs player 0: banker pays 0.95 to 1
+    const b0 = (await W()).balance; await rig('baccarat', [10, 9, 13, 13]);
+    await page.click('[data-spot="banker"]'); ok((await W()).inPlay.nbac === 1000, 'baccarat: clicking Banker puts $10 on it');
+    await page.click('[data-play]'); await bacWait();
+    const d = await bac(); ok(d.res.winner === 'banker' && d.res.bt === 9 && d.res.pt === 0, 'baccarat: banker natural 9 beats 0');
+    ok((await W()).balance === b0 + 950, 'baccarat: banker win pays $9.50 on $10 (5% commission)');
+  }
+  { // tie: player/banker bets returned, tie pays 8 to 1; pair 8-8 pays 11 to 1
+    const b0 = (await W()).balance; await rig('baccarat', [8, 6, 8, 10]); // player 8+8=6, banker 6+10=6, both stand
+    for (const s of ['player', 'banker', 'tie', 'ppair', 'bpair']) await page.click('[data-spot="' + s + '"]');
+    ok((await W()).inPlay.nbac === 5000, 'baccarat: bets on 5 spots ($50)');
+    await page.click('[data-play]'); await bacWait();
+    const d = await bac(); ok(d.res.winner === 'tie' && d.res.pt === 6 && d.res.bt === 6, 'baccarat: 6–6 tie');
+    // returned: player 10 + banker 10 + tie 90 + player pair 120 + banker pair 0 = 230
+    ok((await W()).balance === b0 + 18000, 'baccarat: tie + pair pay right: +$180 (got ' + ((await W()).balance - b0) + ')');
+  }
+  { // third-card rules: player 0+3=3 draws (an 8), banker 3 does NOT draw on a player 8
+    await rig('baccarat', [10, 2, 3, 1, 8, 5]);
+    await page.click('[data-rebet]'); await page.click('[data-play]'); await bacWait();
+    const d = await bac(); ok(d.res.p.length === 3 && d.res.b.length === 2 && d.res.pt === 1 && d.res.bt === 3, 'baccarat: banker on 3 stands when the player\'s third card is an 8');
+    await inv('baccarat');
+  }
+  { // clear, rebet, reload after the deal pays out
+    await page.click('[data-spot="player"]'); await page.click('[data-clear]');
+    ok(!(await W()).inPlay.nbac, 'baccarat: Clear bets gives the money back');
+    await page.click('[data-spot="player"]'); const b0 = (await W()).balance;
+    await page.click('[data-play]'); await sleep(150);
+    const want = (await W()).pending.nbac; ok(typeof want === 'number', 'baccarat: result saved as soon as the cards are dealt');
+    await page.reload(); await sleep(400);
+    ok((await W()).balance === b0 + want, 'baccarat: reload during the deal pays the result');
+    await inv('baccarat reload');
+    await open('baccarat'); await page.click('[data-spot="tie"]'); await open('dice');
+    ok(!(await W()).inPlay.nbac, 'baccarat: chips go back to the balance when you leave the table');
+    await open('baccarat');
+    for (let i = 0; i < 8; i++) { await page.click('[data-spot="' + ['player', 'banker'][i % 2] + '"]'); await page.keyboard.press('Space'); await bacWait(); }
+    ok(await page.locator('.bac-road span.player, .bac-road span.banker, .bac-road span.tie').count() >= 8, 'baccarat: results appear on the bead road');
+    await inv('8 baccarat rounds');
+    await page.screenshot({ path: SHOTS + '/nova-baccarat.png' });
+  }
+
   // shared balance with Golden Ace
   { const b = (await W()).balance; await page.click('#toGolden'); await page.waitForSelector('.game-tile'); await sleep(300);
     const shown = await page.textContent('#bal'); ok(shown === await page.evaluate(b => Casino.fmt(b), b), 'Golden Ace shows the same balance: ' + shown);
@@ -188,6 +308,14 @@ ok(N.pay(1000, 19800) === 1980 && N.pay(10, 15000) === 15 && N.pay(1000000, 1000
   ok(overflow <= 0, 'phone: no sideways scrolling (' + overflow + ')');
   await page.screenshot({ path: SHOTS + '/nova-phone-plinko.png' });
   await page.goto(NOVA + '#mines'); await sleep(300); await page.screenshot({ path: SHOTS + '/nova-phone-mines.png' });
+  for (const g of ['blackjack', 'baccarat']) {
+    await page.goto(NOVA + '#' + g); await page.reload(); await sleep(300);
+    if (g === 'blackjack') { await page.click('[data-play]'); await sleep(1600); } else { await page.click('[data-spot="banker"]'); await page.click('[data-play]'); await sleep(4500); }
+    const o = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(o <= 0, 'phone: ' + g + ' fits the screen (' + o + ')');
+    await page.screenshot({ path: SHOTS + '/nova-phone-' + g + '.png' });
+    if (g === 'blackjack') { for (let k = 0; k < 10 && (await bj()).phase === 'player'; k++) { await page.click('[data-a="stand"]'); await sleep(200); } await bjWait(); }
+  }
 
   ok(errors.length === 0, 'no page errors ' + errors.join(' | '));
   ok(requests.length === 0, 'no internet requests ' + requests.join(' '));
