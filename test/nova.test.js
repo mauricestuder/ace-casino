@@ -57,7 +57,7 @@ ok(N.pay(1000, 19800) === 1980 && N.pay(10, 15000) === 15 && N.pay(1000000, 1000
   const NOVA = 'file://' + path.resolve(__dirname, '..', 'nova.html'), GOLD = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await page.goto(NOVA); await page.evaluate(() => localStorage.clear()); await page.reload(); await sleep(300);
   const inv = async (label) => {
-    const r = await page.evaluate(() => { const w = NovaApp.Wallet; w.sync(); const s = w.s; return { lhs: s.balance + w.inPlayTotal() + s.poker, rhs: 100000 + s.stats.returned - s.stats.wagered, badge: document.querySelector('#upDown').textContent, bal: document.querySelector('#bal').textContent, f: NovaApp.fmt(s.balance) }; });
+    const r = await page.evaluate(() => { const w = NovaApp.Wallet; w.sync(); const s = w.s; return { lhs: s.balance + w.inPlayTotal() + s.poker, rhs: 100000 + s.stats.returned - s.stats.wagered + s.stats.bonusTotal, badge: document.querySelector('#upDown').textContent, bal: document.querySelector('#bal').textContent, f: NovaApp.fmt(s.balance) }; });
     ok(r.lhs === r.rhs, 'money adds up after ' + label + ' (' + r.lhs + ' vs ' + r.rhs + ')');
     ok(r.bal === r.f, 'balance shown after ' + label + ': ' + r.bal);
   };
@@ -316,6 +316,36 @@ ok(N.pay(1000, 19800) === 1980 && N.pay(10, 15000) === 15 && N.pay(1000000, 1000
     await page.screenshot({ path: SHOTS + '/nova-phone-' + g + '.png' });
     if (g === 'blackjack') { for (let k = 0; k < 10 && (await bj()).phase === 'player'; k++) { await page.click('[data-a="stand"]'); await sleep(200); } await bjWait(); }
   }
+
+  // free bonus (no reset)
+  await page.setViewportSize({ width: 1280, height: 900 }); await page.goto(NOVA); await sleep(300);
+  ok(await page.locator('#resetBtn').count() === 0, 'no reset button in NOVA');
+  { const s0 = await W(); const ready = s0.bonusAt <= Date.now();
+    ok(ready, 'bonus ready (not collected yet in these tests)');
+    await page.click('#bonusBtn'); await sleep(150);
+    ok((await W()).balance === s0.balance + 250000, 'NOVA: collecting adds $2,500');
+    ok(/^[34]:\d\d:\d\d$/.test(await page.textContent('#bonusTx')), 'NOVA: countdown ' + await page.textContent('#bonusTx'));
+    await page.click('#bonusBtn'); await sleep(150);
+    ok((await W()).balance === s0.balance + 250000, 'NOVA: cannot collect twice');
+    await inv('bonus');
+    const p2 = await ctx.newPage(); await p2.goto(GOLD); await sleep(300);
+    ok(/^🎁 [34]:\d\d:\d\d$/.test((await p2.textContent('#bonusBtn')).trim()), 'Ace Casino knows the bonus was collected in NOVA');
+    await p2.close();
+    await page.evaluate(() => { const w = NovaApp.Wallet; w.sync(); w.s.bonusAt = Date.now() + 3600e3; w.s.stats.wagered += w.s.balance - 5; w.s.balance = 5; w.changed(); });
+    await page.waitForSelector('#modal-bg.show', { timeout: 4000 });
+    ok(/ready in/.test(await page.textContent('.modal')), 'NOVA broke message shows the countdown');
+    await page.screenshot({ path: SHOTS + '/nova-broke.png' });
+    await page.keyboard.press('Escape'); await sleep(200);
+    await page.evaluate(() => { const w = NovaApp.Wallet; w.sync(); w.s.bonusAt = Date.now() - 1; w.save(); });
+    await page.waitForSelector('#modal-bg.show', { timeout: 4000 });
+    await page.click('.modal .buttons .nv-btn'); await sleep(150);
+    ok((await W()).balance === 250005, 'NOVA: broke, then collect gives $2,500');
+    await inv('broke bonus'); }
+  await page.setViewportSize({ width: 375, height: 667 }); await sleep(200);
+  { const o = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const rows = await page.evaluate(() => { const t = [...document.querySelectorAll('.nv-top > *:not(nav)')].map(e => e.getBoundingClientRect()).filter(r => r.height > 0).map(r => r.top + r.height / 2); return Math.max(...t) - Math.min(...t) < 8 ? 1 : 2; });
+    ok(o <= 0 && rows === 1, 'phone: header with the bonus button fits on one row (' + o + ', ' + rows + ' rows)'); }
+  await page.screenshot({ path: SHOTS + '/nova-phone-bonus.png' });
 
   ok(errors.length === 0, 'no page errors ' + errors.join(' | '));
   ok(requests.length === 0, 'no internet requests ' + requests.join(' '));

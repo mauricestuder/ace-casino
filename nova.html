@@ -462,6 +462,9 @@ kbd { font-family: inherit; font-size: 10.5px; font-weight: 800; padding: 1px 5p
 @media (max-width: 360px) {
   .nv-bal .updown { display: none; }
 }
+@media (max-width: 400px) {
+  .nv-bal.big .updown { display: none; }
+}
 /* short phone screens: smaller cards so the whole table fits above the buttons */
 @media (max-width: 900px) and (max-height: 700px) {
   .felt-arc { display: none; }
@@ -476,8 +479,16 @@ kbd { font-family: inherit; font-size: 10.5px; font-weight: 800; padding: 1px 5p
   .nv-bal { gap: 6px; padding: 5px 8px; }
   .nv-bal .coin { display: none; }
   .nv-bal .updown { font-size: 11px; padding: 2px 6px; }
+  .nv-bal .updown .ud-w { display: none; } /* ▲/▼ already says up or down */
   .nv-top .nv-btn { padding: 7px 8px; }
 }
+
+/* free bonus button (header) */
+.nv-bonus { font-variant-numeric: tabular-nums; }
+.nv-bonus .tx { min-width: 58px; }
+.nv-bonus.ready { background: linear-gradient(135deg, #34d36b, #16a34a); border-color: transparent; color: #04210f; font-weight: 800; box-shadow: 0 0 0 0 rgba(52, 211, 107, .6); animation: nvBonus 1.8s infinite; }
+.nv-bonus.ready:hover { background: linear-gradient(135deg, #34d36b, #16a34a); filter: brightness(1.08); }
+@keyframes nvBonus { 70% { box-shadow: 0 0 0 9px rgba(52, 211, 107, 0); } 100% { box-shadow: 0 0 0 0 rgba(52, 211, 107, 0); } }
 
 </style>
 </head>
@@ -488,7 +499,7 @@ kbd { font-family: inherit; font-size: 10.5px; font-weight: 800; padding: 1px 5p
   <span class="spacer"></span>
   <div class="nv-bal" title="Your balance (shared with Ace Casino)"><span class="coin">$</span><b id="bal">$0</b><small id="onTable"></small><span id="upDown" class="updown even"></span></div>
   <button class="nv-btn" id="statsBtn" title="Your stats">📊<span class="tx">Stats</span></button>
-  <button class="nv-btn" id="resetBtn" title="Start over with $1,000">↺<span class="tx">Reset</span></button>
+  <button class="nv-btn nv-bonus" id="bonusBtn">🎁<span class="tx" id="bonusTx"></span></button>
   <a class="nv-btn nv-switch" id="toGolden" href="index.html" title="Back to Ace Casino (same balance)">♠<span class="tx">Ace Casino</span></a>
 </header>
 <main></main>
@@ -533,6 +544,8 @@ const Core = (function () {
   const STORE_KEY = 'goldenAceCasino.v1';
   const TABS_KEY = 'goldenAceCasino.tabs';
   const START = 100000; // $1,000.00
+  const BONUS = 250000; // $2,500.00 free money...
+  const BONUS_MS = 4 * 60 * 60 * 1000; // ...that can be collected every 4 hours
   const TAB_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
 
   /* ---- Open pages (tabs) ----
@@ -558,13 +571,13 @@ const Core = (function () {
     mine: new Set(),        // game keys this page has put money on (the others belong to another open tab)
     onChange: null,         // set by the page: redraw the balance etc.
     onMessage: null,        // set by the page: show a short message
-    resetHooks: [],
-    fresh() { return { balance: START, inPlay: {}, pending: {}, poker: 0, stats: { rounds: 0, wagered: 0, returned: 0, biggestWin: 0, peak: START, resets: 0 } }; },
+    fresh() { return { balance: START, inPlay: {}, pending: {}, poker: 0, bonusAt: 0, stats: { rounds: 0, wagered: 0, returned: 0, biggestWin: 0, peak: START, resets: 0, bonuses: 0, bonusTotal: 0 } }; },
     norm(s) {
       s.stats = Object.assign(this.fresh().stats, s.stats || {});
       if (!s.inPlay || typeof s.inPlay !== 'object') s.inPlay = {};
       if (!s.pending || typeof s.pending !== 'object') s.pending = {};
       if (typeof s.poker !== 'number' || !isFinite(s.poker) || s.poker < 0) s.poker = 0;
+      if (typeof s.bonusAt !== 'number' || !isFinite(s.bonusAt) || s.bonusAt < 0) s.bonusAt = 0; // old saves: the first bonus is ready now
       return s;
     },
     load() {
@@ -645,9 +658,23 @@ const Core = (function () {
     pokerSync(stack) { this.sync(); this.s.poker = stack; this.changed(); },
     pokerHand(net, wagered) { this.sync(); const st = this.s.stats; st.rounds++; if (net > st.biggestWin) st.biggestWin = net; st.wagered += wagered; st.returned += wagered + net; this.changed(); },
     pokerCashOut() { this.sync(); this.s.balance += this.s.poker; this.s.poker = 0; this.changed(); },
-    reset() { this.sync(); const r = this.s.stats.resets + 1; this.s = this.fresh(); this.s.stats.resets = r; this.mine.clear(); this.resetHooks.forEach(f => f()); this.changed(); },
+    /* ---- the free bonus: no reset, you collect $2,500 every 4 hours ---- */
+    bonusLeft() { // milliseconds until the next bonus can be collected (0 = ready)
+      const now = Date.now();
+      if (this.s.bonusAt - now > BONUS_MS) { // the device clock was turned back: never wait more than 4 hours
+        this.sync(); this.s.bonusAt = now + BONUS_MS; this.save();
+      }
+      return Math.max(0, this.s.bonusAt - now);
+    },
+    claimBonus() {
+      this.sync();
+      if (this.bonusLeft() > 0) return false; // already collected (maybe in another tab)
+      this.s.balance += BONUS; this.s.bonusAt = Date.now() + BONUS_MS;
+      this.s.stats.bonuses++; this.s.stats.bonusTotal += BONUS;
+      this.changed(); return true;
+    },
     isBroke() { return this.s.balance < 100 && this.inPlayTotal() === 0 && this.s.poker === 0; },
-    upDown() { return this.s.balance + this.inPlayTotal() + this.s.poker - START; },
+    upDown() { return this.s.balance + this.inPlayTotal() + this.s.poker - START - this.s.stats.bonusTotal; }, // wins minus losses (bonuses don't count)
     changed() {
       const worth = this.s.balance + this.s.poker;
       if (worth > this.s.stats.peak) this.s.stats.peak = worth;
@@ -655,7 +682,12 @@ const Core = (function () {
     }
   };
 
-  return { fmt, START, STORE_KEY, Wallet, otherTabsOpen, leaveTab: leave };
+  // 3:59:07 style countdown
+  function fmtLeft(ms) { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0'); }
+  // 3h 59m style
+  function fmtLeftWords(ms) { const t = Math.ceil(ms / 60000), h = Math.floor(t / 60), m = t % 60; return h ? h + 'h ' + m + 'm' : m + ' min'; }
+
+  return { fmt, START, BONUS, BONUS_MS, STORE_KEY, Wallet, otherTabsOpen, leaveTab: leave, fmtLeft, fmtLeftWords };
 })();
 
 /* ============================================================
@@ -1777,13 +1809,15 @@ if (typeof module !== 'undefined') module.exports = Nova;
   function renderBalance() {
     if (!W.s) return;
     $('#bal').textContent = fmt(W.s.balance);
+    $('.nv-bal').classList.toggle('big', W.s.balance >= 10000000); // $100,000+: less room in the phone top bar
     const onTable = W.inPlayTotal() + W.s.poker;
     $('#onTable').textContent = onTable > 0 ? '+ ' + fmt(onTable) + ' in play' : '';
     const up = W.upDown(), el = $('#upDown');
     const txt = up > 0 ? '▲ ' + fmt(up) + ' up' : up < 0 ? '▼ ' + fmt(-up) + ' down' : '● even';
     if (el.textContent !== txt) {
-      el.textContent = txt; el.className = 'updown ' + (up > 0 ? 'up' : up < 0 ? 'down' : 'even');
-      el.title = 'Compared with your ' + fmt(START) + ' start';
+      el.innerHTML = up > 0 ? '▲ ' + fmt(up) + '<span class="ud-w"> up</span>' : up < 0 ? '▼ ' + fmt(-up) + '<span class="ud-w"> down</span>' : '● even'; // same text as txt; the word is hidden on phones
+      el.className = 'updown ' + (up > 0 ? 'up' : up < 0 ? 'down' : 'even');
+      el.title = 'Wins minus losses (free bonuses do not count)';
       if (upShown) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
       upShown = true;
     }
@@ -1792,14 +1826,44 @@ if (typeof module !== 'undefined') module.exports = Nova;
   let brokeTimer = null;
   function scheduleBrokeCheck() { clearTimeout(brokeTimer); brokeTimer = setTimeout(checkBroke, 1400); }
   function checkBroke() {
-    if (!W.isBroke() || $('#modal-bg').classList.contains('show')) return;
-    showModal({
+    if (!W.isBroke()) { brokeShown = false; return; }
+    if ($('#modal-bg').classList.contains('show') || (brokeShown && W.bonusLeft() > 0)) return;
+    const left = W.bonusLeft();
+    brokeShown = true;
+    if (left === 0) showModal({
       title: 'You are out of money!', dismissible: false,
-      html: '<p>Your balance is ' + fmt(W.s.balance) + ', which is not enough for a bet.</p><p>It is play money, so you get a fresh <b>' + fmt(START) + '</b> to start again.</p>',
-      buttons: [{ label: 'Reset to ' + fmt(START), cls: 'green', onClick: () => { W.reset(); toast('Fresh start: ' + fmt(START)); } }]
+      html: '<p>Your balance is ' + fmt(W.s.balance) + ', which is not enough for a bet.</p><p>Good news: your free <b>' + fmt(Core.BONUS) + '</b> bonus is ready.</p>',
+      buttons: [{ label: '🎁 Collect ' + fmt(Core.BONUS), cls: 'green', onClick: () => { claimBonus(); } }]
+    });
+    else showModal({
+      title: 'You are out of money!',
+      html: '<p>Your balance is ' + fmt(W.s.balance) + ', which is not enough for a bet.</p><p>Your next free <b>' + fmt(Core.BONUS) + '</b> is ready in <b class="bonus-cd">' + Core.fmtLeft(left) + '</b>. Come back then and collect it with the 🎁 button at the top.</p>',
+      buttons: [{ label: 'OK' }]
     });
   }
-  W.onChange = () => { renderBalance(); scheduleBrokeCheck(); };
+  let brokeShown = false;
+
+  /* ---------------- free bonus: $2,500 every 4 hours ---------------- */
+  let bonusWasReady = null;
+  function renderBonus() {
+    const btn = $('#bonusBtn'); if (!btn || !W.s) return;
+    const left = W.bonusLeft(), ready = left === 0;
+    $('#bonusTx').textContent = ready ? 'Collect ' + fmt(Core.BONUS) : Core.fmtLeft(left);
+    btn.classList.toggle('ready', ready);
+    btn.title = ready ? 'Your free ' + fmt(Core.BONUS) + ' bonus is ready' : 'Next free ' + fmt(Core.BONUS) + ' in ' + Core.fmtLeftWords(left);
+    $$('.bonus-cd').forEach(e => { e.textContent = Core.fmtLeft(left); });
+    if (ready && bonusWasReady === false && W.isBroke()) {
+      if ($('#modal-bg').classList.contains('show') && $('.bonus-cd')) closeModal(true);
+      brokeShown = false; checkBroke();
+    }
+    bonusWasReady = ready;
+  }
+  function claimBonus() {
+    if (W.claimBonus()) toast('🎁 ' + fmt(Core.BONUS) + ' collected! The next one is ready in 4 hours.');
+    else toast('Next free ' + fmt(Core.BONUS) + ' in ' + Core.fmtLeftWords(W.bonusLeft()) + '.');
+    renderBonus();
+  }
+  W.onChange = () => { renderBalance(); renderBonus(); scheduleBrokeCheck(); };
   W.onMessage = toast;
 
   /* ---------------- bet amount (shared by all NOVA games, remembered) ---------------- */
@@ -2042,7 +2106,6 @@ if (typeof module !== 'undefined') module.exports = Nova;
      ========================================================= */
   function Mines() {
     let root = null, mines = 3, phase = 'idle', bombs = new Set(), opened = new Set(), picks = 0, bet = 0, hit = -1;
-    W.resetHooks.push(() => { phase = 'idle'; opened.clear(); bombs.clear(); picks = 0; hit = -1; if (root) render(); });
     const cashValue = () => N.pay(bet, N.minesM4(mines, picks));
     function canLeave() { return phase === 'play' ? 'Cash out first (or keep picking).' : null; }
     function mount(el) {
@@ -2117,7 +2180,6 @@ if (typeof module !== 'undefined') module.exports = Nova;
      ========================================================= */
   function Towers() {
     let root = null, level = 'medium', phase = 'idle', bombs = [], picks = [], floor = 0, bet = 0, hitAt = null;
-    W.resetHooks.push(() => { phase = 'idle'; floor = 0; picks = []; bombs = []; hitAt = null; if (root) render(); });
     const cashValue = () => N.pay(bet, N.towerM4(level, floor));
     function canLeave() { return phase === 'play' ? 'Cash out first (or keep climbing).' : null; }
     function mount(el) {
@@ -2450,7 +2512,6 @@ if (typeof module !== 'undefined') module.exports = Nova;
   function Blackjack() {
     let root = null, shoe = new E.Shoe(6, 0.75), round = null, phase = 'idle', busy = false;
     let dealerShown = 2, holeHidden = true, holeFlip = false, settled = true;
-    W.resetHooks.push(() => { round = null; phase = 'idle'; busy = false; settled = true; if (root) { setMsg(root, '', ''); render(); } });
     const inRound = () => busy || phase === 'insurance' || phase === 'player';
     function canLeave() { return inRound() ? 'Finish the hand first.' : null; }
 
@@ -2634,7 +2695,6 @@ if (typeof module !== 'undefined') module.exports = Nova;
     const SPOTS = { player: 'Player', banker: 'Banker', tie: 'Tie', ppair: 'Player Pair', bpair: 'Banker Pair' };
     const PAYS = { player: '1 to 1', banker: '0.95 to 1', tie: '8 to 1', ppair: '11 to 1', bpair: '11 to 1' };
     let root = null, shoe = new E.Shoe(8, 0.8), bets = {}, shownBets = null, last = null, busy = false, res = null, shownP = 0, shownB = 0, won = null, road = [];
-    W.resetHooks.push(() => { bets = {}; shownBets = null; last = null; res = null; won = null; busy = false; if (root) { setMsg(root, '', ''); render(); } });
     const total = () => Object.values(bets).reduce((a, b) => a + b, 0);
     function canLeave() { return busy ? 'Wait for the cards.' : null; }
     function giveBack() { const t = total(); if (t > 0) W.refund('nbac', t); bets = {}; }
@@ -2845,27 +2905,17 @@ if (typeof module !== 'undefined') module.exports = Nova;
     showModal({
       title: 'Your stats', html: '<table>' +
         '<tr><td>Balance</td><td><b>' + fmt(W.s.balance) + '</b></td></tr>' +
-        '<tr><td>' + (u >= 0 ? 'You\'re up' : 'You\'re down') + ' (since your ' + fmt(START) + ' start)</td><td><b style="color:' + (u > 0 ? '#4ade80' : u < 0 ? '#f87171' : 'inherit') + '">' + (u > 0 ? '+' : u < 0 ? '−' : '') + fmt(Math.abs(u)) + '</b></td></tr>' +
+        '<tr><td>' + (u >= 0 ? 'You\'re up' : 'You\'re down') + ' (wins minus losses)</td><td><b style="color:' + (u > 0 ? '#4ade80' : u < 0 ? '#f87171' : 'inherit') + '">' + (u > 0 ? '+' : u < 0 ? '−' : '') + fmt(Math.abs(u)) + '</b></td></tr>' +
         '<tr><td>Highest balance</td><td>' + fmt(s.peak) + '</td></tr>' +
         '<tr><td>Rounds played</td><td>' + s.rounds.toLocaleString('en-US') + '</td></tr>' +
         '<tr><td>Total bet</td><td>' + fmt(s.wagered) + '</td></tr>' +
         '<tr><td>Total paid back to you</td><td>' + fmt(s.returned) + '</td></tr>' +
         '<tr><td>Biggest single win</td><td>' + fmt(s.biggestWin) + '</td></tr>' +
-        '<tr><td>Times reset</td><td>' + s.resets + '</td></tr></table>' +
+        '<tr><td>Free bonuses collected</td><td>' + s.bonuses + ' (' + fmt(s.bonusTotal) + ')</td></tr>' +
+        '<tr><td>Next bonus</td><td>' + (W.bonusLeft() ? 'in ' + Core.fmtLeftWords(W.bonusLeft()) : 'ready now 🎁') + '</td></tr></table>' +
         '<p class="muted">These stats include both casinos (NOVA and Ace Casino).</p>'
     });
   }
-  function confirmReset() {
-    const why = App.current && App.current.mod.canLeave && App.current.mod.canLeave();
-    if (why) return toast(why);
-    W.sync();
-    if (W.otherInPlay() > 0) return toast('A round is still running in your other casino tab. Finish it first.');
-    showModal({
-      title: 'Start over?', html: '<p>This sets your balance (shared with Ace Casino) back to <b>' + fmt(START) + '</b>.</p>',
-      buttons: [{ label: 'Cancel' }, { label: 'Reset to ' + fmt(START), cls: 'red', onClick: () => { W.reset(); toast('Balance reset to ' + fmt(START)); App.show(App.current ? App.current.id : null, false); } }]
-    });
-  }
-
   function init() {
     const back = W.load();
     $('#nvHome').insertAdjacentHTML('afterbegin', LOGO);
@@ -2874,10 +2924,10 @@ if (typeof module !== 'undefined') module.exports = Nova;
     $('#nvHome').onclick = e => { e.preventDefault(); App.show(null); };
     $('#toGolden').onclick = goGolden;
     $('#statsBtn').onclick = showStats;
-    $('#resetBtn').onclick = confirmReset;
+    $('#bonusBtn').onclick = claimBonus;
     $('#modal-bg').addEventListener('click', e => { if (e.target.id === 'modal-bg') closeModal(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(false); });
-    renderBalance();
+    renderBalance(); renderBonus(); setInterval(renderBonus, 1000);
     const h = (location.hash || '').slice(1);
     App.show(GAMES.some(g => g.id === h) ? h : null, true);
     window.addEventListener('hashchange', () => { // links like nova.html#plinko, and the Back button

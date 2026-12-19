@@ -34,7 +34,7 @@ ${src('style.css')}
   <div class="balance-box"><span class="bal-label">Balance</span> <b id="bal">$0</b><small id="onTable"></small><span id="upDown" class="updown even"></span></div>
   <button class="btn dark small" id="themeBtn" title="Switch between light and dark mode">🌙 Dark</button>
   <button class="btn dark small" id="statsBtn">📊 Stats</button>
-  <button class="btn dark small" id="resetBtn">↺ Reset</button>
+  <button class="btn small bonus-btn" id="bonusBtn">🎁 <span id="bonusTx"></span></button>
 </header>
 <main></main>
 <footer>Play money only — nothing here can be won, lost or paid out in real money. Your balance is saved in this browser.</footer>
@@ -73,7 +73,7 @@ ${src('nova.css')}
   <span class="spacer"></span>
   <div class="nv-bal" title="Your balance (shared with Ace Casino)"><span class="coin">$</span><b id="bal">$0</b><small id="onTable"></small><span id="upDown" class="updown even"></span></div>
   <button class="nv-btn" id="statsBtn" title="Your stats">📊<span class="tx">Stats</span></button>
-  <button class="nv-btn" id="resetBtn" title="Start over with $1,000">↺<span class="tx">Reset</span></button>
+  <button class="nv-btn nv-bonus" id="bonusBtn">🎁<span class="tx" id="bonusTx"></span></button>
   <a class="nv-btn nv-switch" id="toGolden" href="index.html" title="Back to Ace Casino (same balance)">♠<span class="tx">Ace Casino</span></a>
 </header>
 <main></main>

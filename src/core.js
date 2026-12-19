@@ -16,6 +16,8 @@ const Core = (function () {
   const STORE_KEY = 'goldenAceCasino.v1';
   const TABS_KEY = 'goldenAceCasino.tabs';
   const START = 100000; // $1,000.00
+  const BONUS = 250000; // $2,500.00 free money...
+  const BONUS_MS = 4 * 60 * 60 * 1000; // ...that can be collected every 4 hours
   const TAB_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
 
   /* ---- Open pages (tabs) ----
@@ -41,13 +43,13 @@ const Core = (function () {
     mine: new Set(),        // game keys this page has put money on (the others belong to another open tab)
     onChange: null,         // set by the page: redraw the balance etc.
     onMessage: null,        // set by the page: show a short message
-    resetHooks: [],
-    fresh() { return { balance: START, inPlay: {}, pending: {}, poker: 0, stats: { rounds: 0, wagered: 0, returned: 0, biggestWin: 0, peak: START, resets: 0 } }; },
+    fresh() { return { balance: START, inPlay: {}, pending: {}, poker: 0, bonusAt: 0, stats: { rounds: 0, wagered: 0, returned: 0, biggestWin: 0, peak: START, resets: 0, bonuses: 0, bonusTotal: 0 } }; },
     norm(s) {
       s.stats = Object.assign(this.fresh().stats, s.stats || {});
       if (!s.inPlay || typeof s.inPlay !== 'object') s.inPlay = {};
       if (!s.pending || typeof s.pending !== 'object') s.pending = {};
       if (typeof s.poker !== 'number' || !isFinite(s.poker) || s.poker < 0) s.poker = 0;
+      if (typeof s.bonusAt !== 'number' || !isFinite(s.bonusAt) || s.bonusAt < 0) s.bonusAt = 0; // old saves: the first bonus is ready now
       return s;
     },
     load() {
@@ -128,9 +130,23 @@ const Core = (function () {
     pokerSync(stack) { this.sync(); this.s.poker = stack; this.changed(); },
     pokerHand(net, wagered) { this.sync(); const st = this.s.stats; st.rounds++; if (net > st.biggestWin) st.biggestWin = net; st.wagered += wagered; st.returned += wagered + net; this.changed(); },
     pokerCashOut() { this.sync(); this.s.balance += this.s.poker; this.s.poker = 0; this.changed(); },
-    reset() { this.sync(); const r = this.s.stats.resets + 1; this.s = this.fresh(); this.s.stats.resets = r; this.mine.clear(); this.resetHooks.forEach(f => f()); this.changed(); },
+    /* ---- the free bonus: no reset, you collect $2,500 every 4 hours ---- */
+    bonusLeft() { // milliseconds until the next bonus can be collected (0 = ready)
+      const now = Date.now();
+      if (this.s.bonusAt - now > BONUS_MS) { // the device clock was turned back: never wait more than 4 hours
+        this.sync(); this.s.bonusAt = now + BONUS_MS; this.save();
+      }
+      return Math.max(0, this.s.bonusAt - now);
+    },
+    claimBonus() {
+      this.sync();
+      if (this.bonusLeft() > 0) return false; // already collected (maybe in another tab)
+      this.s.balance += BONUS; this.s.bonusAt = Date.now() + BONUS_MS;
+      this.s.stats.bonuses++; this.s.stats.bonusTotal += BONUS;
+      this.changed(); return true;
+    },
     isBroke() { return this.s.balance < 100 && this.inPlayTotal() === 0 && this.s.poker === 0; },
-    upDown() { return this.s.balance + this.inPlayTotal() + this.s.poker - START; },
+    upDown() { return this.s.balance + this.inPlayTotal() + this.s.poker - START - this.s.stats.bonusTotal; }, // wins minus losses (bonuses don't count)
     changed() {
       const worth = this.s.balance + this.s.poker;
       if (worth > this.s.stats.peak) this.s.stats.peak = worth;
@@ -138,5 +154,10 @@ const Core = (function () {
     }
   };
 
-  return { fmt, START, STORE_KEY, Wallet, otherTabsOpen, leaveTab: leave };
+  // 3:59:07 style countdown
+  function fmtLeft(ms) { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0'); }
+  // 3h 59m style
+  function fmtLeftWords(ms) { const t = Math.ceil(ms / 60000), h = Math.floor(t / 60), m = t % 60; return h ? h + 'h ' + m + 'm' : m + ' min'; }
+
+  return { fmt, START, BONUS, BONUS_MS, STORE_KEY, Wallet, otherTabsOpen, leaveTab: leave, fmtLeft, fmtLeftWords };
 })();

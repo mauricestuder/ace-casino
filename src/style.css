@@ -544,3 +544,9 @@ kbd { display: inline-block; min-width: 22px; padding: 0 6px; margin: 0 1px; fon
 .updown.down { background: var(--red); color: #fff; text-shadow: var(--outline-sm); }
 .updown.even { background: #ddd; color: #111; }
 .updown.bump { animation: chipbump .3s ease-out; }
+
+/* free bonus button (header) */
+.bonus-btn { background: var(--panel); color: var(--panel-text); font-variant-numeric: tabular-nums; min-width: 112px; }
+.bonus-btn.ready { background: var(--yellow); color: var(--ink); animation: bonusPulse 1.6s ease-in-out infinite; }
+@keyframes bonusPulse { 50% { box-shadow: var(--pop), 0 0 0 6px rgba(255, 212, 0, .45); } }
+@media (prefers-reduced-motion: reduce) { .bonus-btn.ready { animation: none; } }

@@ -21,7 +21,7 @@ A second casino with its own dark, modern look: **https://mauricestuder.github.i
 - Every NOVA original pays back about 99% (1% house edge). Blackjack pays back about 99.6% with perfect strategy, Baccarat 98.9% on Banker.
 - It shares the **same balance** as Ace Casino. Switch with the ✦ NOVA / ♠ Ace buttons.
 
-You start with $1,000 of play money. If you run out, you can reset to $1,000. Your balance is saved in your browser. There's also a dark mode 🌙.
+You start with $1,000 of play money. There is no reset: every 4 hours you can collect a free $2,500 bonus with the 🎁 button at the top. Your balance is saved in your browser. There's also a dark mode 🌙.
 
 ## Play offline
 Download `index.html` (Ace Casino) and `nova.html` (NOVA) and open them in any browser. Each is a single file with everything built in, so they don't need internet. Keep both files in the same folder so the switch buttons work.

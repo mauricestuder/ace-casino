@@ -37,7 +37,7 @@
   /* ---------------- Wallet (shared with the NOVA casino: see core.js) ---------------- */
   const START = Core.START;
   const Wallet = Core.Wallet;
-  Wallet.onChange = () => { renderBalance(); scheduleBrokeCheck(); };
+  Wallet.onChange = () => { renderBalance(); renderBonus(); scheduleBrokeCheck(); };
   Wallet.onMessage = m => toast(m);
   function renderBalance() {
     const b = $('#bal'); if (!b || !Wallet.s) return;
@@ -50,7 +50,7 @@
       const txt = up > 0 ? '▲ ' + fmt(up) + ' up' : up < 0 ? '▼ ' + fmt(-up) + ' down' : '● even';
       if (el.textContent !== txt) {
         el.textContent = txt; el.className = 'updown ' + (up > 0 ? 'up' : up < 0 ? 'down' : 'even');
-        el.title = up > 0 ? 'You are ' + fmt(up) + ' ahead of your ' + fmt(START) + ' start' : up < 0 ? 'You are ' + fmt(-up) + ' behind your ' + fmt(START) + ' start' : 'You are exactly at your ' + fmt(START) + ' start';
+        el.title = (up > 0 ? 'You have won ' + fmt(up) + ' more than you lost' : up < 0 ? 'You have lost ' + fmt(-up) + ' more than you won' : 'Your wins and losses are even') + ' (free bonuses do not count)';
         if (upShown) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
         upShown = true;
       }
@@ -61,12 +61,42 @@
   let brokeTimer = null;
   function scheduleBrokeCheck() { clearTimeout(brokeTimer); brokeTimer = setTimeout(checkBroke, 1400); }
   function checkBroke() {
-    if (!Wallet.isBroke() || $('#modal-bg').classList.contains('show')) return;
-    showModal({
+    if (!Wallet.isBroke()) { brokeShown = false; return; }
+    if ($('#modal-bg').classList.contains('show') || (brokeShown && Wallet.bonusLeft() > 0)) return;
+    const left = Wallet.bonusLeft();
+    brokeShown = true;
+    if (left === 0) showModal({
       title: 'You are out of money!', dismissible: false,
-      html: '<p style="font-size:17px">Your balance is ' + fmt(Wallet.s.balance) + ' — not enough for the smallest bet ($1).</p><p>Good news: this is play money. The casino gives you a fresh <b>' + fmt(START) + '</b> to start again.</p>',
-      buttons: [{ label: 'Reset to ' + fmt(START), cls: 'green', onClick: () => { Wallet.reset(); toast('Fresh start: ' + fmt(START)); App.refresh(); } }]
+      html: '<p style="font-size:17px">Your balance is ' + fmt(Wallet.s.balance) + ' — not enough for the smallest bet ($1).</p><p>Good news: your free <b>' + fmt(Core.BONUS) + '</b> bonus is ready.</p>',
+      buttons: [{ label: '🎁 Collect ' + fmt(Core.BONUS), cls: 'green', onClick: () => { claimBonus(); } }]
     });
+    else showModal({
+      title: 'You are out of money!',
+      html: '<p style="font-size:17px">Your balance is ' + fmt(Wallet.s.balance) + ' — not enough for the smallest bet ($1).</p><p>Your next free <b>' + fmt(Core.BONUS) + '</b> is ready in <b class="bonus-cd">' + Core.fmtLeft(left) + '</b>. Come back then and collect it with the 🎁 button at the top.</p>',
+      buttons: [{ label: 'OK', cls: 'dark' }]
+    });
+  }
+  let brokeShown = false; // the "out of money, wait" message is shown once, then again when the bonus is ready
+
+  /* ---------------- free bonus: $2,500 every 4 hours ---------------- */
+  let bonusWasReady = null;
+  function renderBonus() {
+    const btn = $('#bonusBtn'); if (!btn || !Wallet.s) return;
+    const left = Wallet.bonusLeft(), ready = left === 0;
+    $('#bonusTx').textContent = ready ? 'Collect ' + fmt(Core.BONUS) : Core.fmtLeft(left);
+    btn.classList.toggle('ready', ready);
+    btn.title = ready ? 'Your free ' + fmt(Core.BONUS) + ' bonus is ready' : 'Next free ' + fmt(Core.BONUS) + ' in ' + Core.fmtLeftWords(left);
+    $$('.bonus-cd').forEach(e => { e.textContent = Core.fmtLeft(left); });
+    if (ready && bonusWasReady === false && Wallet.isBroke()) { // it became ready while you were broke
+      if ($('#modal-bg').classList.contains('show') && $('.bonus-cd')) closeModal(true);
+      brokeShown = false; checkBroke();
+    }
+    bonusWasReady = ready;
+  }
+  function claimBonus() {
+    if (Wallet.claimBonus()) toast('🎁 ' + fmt(Core.BONUS) + ' collected! The next one is ready in 4 hours.');
+    else toast('Next free ' + fmt(Core.BONUS) + ' in ' + Core.fmtLeftWords(Wallet.bonusLeft()) + '.');
+    renderBonus();
   }
 
   /* ---------------- Shared helpers: chips & cards ---------------- */
@@ -240,7 +270,6 @@
     let showCount = false;
     try { showCount = localStorage.getItem(DECK_KEY + '.show') === '1'; } catch (e) { /* off */ }
     let root, bet = 0, lastBet = 0, round = null, phase = 'bet', holeHidden = true, dealerShown = 0, msg = '', msgCls = '', busy = false;
-    Wallet.resetHooks.push(() => { bet = 0; }); // a reset clears bets on the table
     const anim = Anim();
     const initDelay = { 'h0-0': 0, d0: 220, 'h0-1': 440, d1: 660 };
     function canLeave() { return (phase === 'bet' || phase === 'result') && !busy ? null : 'Finish this hand first.'; }
@@ -496,7 +525,6 @@
     const BETS = {}; E.rouAllBets().forEach(b => BETS[b.id] = b);
     let root, bets = {}, undoStack = [], lastBets = null, spinning = false, history = [], wheelAngle = 0, lastResult = null, msg = '', msgCls = '', ballPos = null;
     let hlIdx = -1, glowRun = 0, popMsg = false, popHist = false;
-    Wallet.resetHooks.push(() => { bets = {}; undoStack = []; });
     const U = 100 / 14, V = 100 / 5;
     function idOf(nums) { return nums.slice().sort((a, b) => a - b).join('-'); }
     function canLeave() { return spinning ? 'Wait for the ball to land.' : null; }
@@ -815,7 +843,6 @@
     const LIMIT = { player: 500000, banker: 500000, tie: 100000, ppair: 100000, bpair: 100000 };
     const shoe = new E.Shoe(8, 0.85);
     let root, bets = {}, lastBets = null, phase = 'bet', res = null, shownP = 0, shownB = 0, msg = '', msgCls = '', road = [], busy = false;
-    Wallet.resetHooks.push(() => { bets = {}; });
     const anim = Anim();
     function canLeave() { return busy ? 'Wait for this hand to finish.' : null; }
     function total() { let t = 0; for (const k in bets) t += bets[k]; return t; }
@@ -1076,7 +1103,6 @@
     const MAX = 100000;
     const STEPS = ['Red or Black?', 'Higher or Lower?', 'Inside or Outside?', 'Which suit?'];
     let root, stake = 0, lastStake = 0, phase = 'bet', deck = [], cards = [], step = 0, pot = 0, msg = '', msgCls = '', busy = false;
-    Wallet.resetHooks.push(() => { stake = 0; });
     const anim = Anim();
     function canLeave() { return phase === 'play' ? 'Finish the ride first (cash out or keep guessing).' : null; }
     function addChip() {
@@ -1187,7 +1213,6 @@
     const BET_POS = [[50, 63], [25, 46], [50, 33], [75, 46]];
     const BTN_POS = [[38, 72], [18, 33], [62, 23], [82, 59]];
     let root, seated = false, players = [], button = 0, hand = null, running = false, humanResolve = null, boardShown = 0, log = [], revealAll = false, buyIn = 50000, resultText = '', resultCls = '';
-    Wallet.resetHooks.push(() => { seated = false; hand = null; players = []; });
     const anim = Anim();
     function canLeave() { return running ? 'Finish the hand first.' : null; }
     function newBot() {
@@ -1554,7 +1579,6 @@
       logo: { fill: '#111', text: '#ffd400', label: 'ACE' }
     };
     const N = E.MW_SEGMENTS.length, SEG = 360 / N;
-    Wallet.resetHooks.push(() => { bets = {}; });
     let root, bets = {}, lastBets = null, spinning = false, angle = 0, result = null, history = [], msg = '', msgCls = '';
     function canLeave() { return spinning ? 'Wait for the wheel to stop.' : null; }
     function total() { let t = 0; for (const k in bets) t += bets[k]; return t; }
@@ -1685,7 +1709,6 @@
      ========================================================= */
   const Scratch = (() => {
     let root, ticket = null, last = null, onResize = null;
-    Wallet.resetHooks.push(() => { ticket = null; last = null; });
     function canLeave() { return null; } // an unfinished ticket stays: come back and finish scratching it later
     const amt = c => fmt(c);
     function topPrize(def) { return def.prizes[def.prizes.length - 1][0]; }
@@ -2142,33 +2165,18 @@ ${E.SCRATCH.map(d => '<p><b>' + d.name + ':</b> ' + d.prizes.slice().reverse().m
     showModal({
       title: 'Your stats', html: '<table>' +
         '<tr><td>Balance</td><td><b>' + fmt(Wallet.s.balance) + '</b></td></tr>' +
-        (() => { const u = upDown(); return '<tr><td>' + (u >= 0 ? 'You\'re up' : 'You\'re down') + ' (since your ' + fmt(START) + ' start)</td><td><b style="color:' + (u > 0 ? '#1f9d55' : u < 0 ? 'var(--red)' : 'inherit') + '">' + (u > 0 ? '+' : u < 0 ? '−' : '') + fmt(Math.abs(u)) + '</b></td></tr>'; })() +
+        (() => { const u = upDown(); return '<tr><td>' + (u >= 0 ? 'You\'re up' : 'You\'re down') + ' (wins minus losses)</td><td><b style="color:' + (u > 0 ? '#1f9d55' : u < 0 ? 'var(--red)' : 'inherit') + '">' + (u > 0 ? '+' : u < 0 ? '−' : '') + fmt(Math.abs(u)) + '</b></td></tr>'; })() +
         (Wallet.s.poker ? '<tr><td>Chips at the poker table</td><td>' + fmt(Wallet.s.poker) + '</td></tr>' : '') +
         '<tr><td>Highest balance</td><td>' + fmt(s.peak) + '</td></tr>' +
         '<tr><td>Rounds played</td><td>' + s.rounds.toLocaleString('en-US') + '</td></tr>' +
         '<tr><td>Total bet</td><td>' + fmt(s.wagered) + '</td></tr>' +
         '<tr><td>Total paid back to you</td><td>' + fmt(s.returned) + '</td></tr>' +
         '<tr><td>Biggest single win</td><td>' + fmt(s.biggestWin) + '</td></tr>' +
-        '<tr><td>Times reset</td><td>' + s.resets + '</td></tr></table>' +
+        '<tr><td>Free bonuses collected</td><td>' + s.bonuses + ' (' + fmt(s.bonusTotal) + ')</td></tr>' +
+        '<tr><td>Next bonus</td><td>' + (Wallet.bonusLeft() ? 'in ' + Core.fmtLeftWords(Wallet.bonusLeft()) : 'ready now 🎁') + '</td></tr></table>' +
         '<p class="muted">Every casino game has a house edge, so over many rounds the casino wins. That is why real casinos make money!</p>'
     });
   }
-  function confirmReset() {
-    const busy = (App.current && App.current.mod.canLeave && App.current.mod.canLeave());
-    if (busy) return toast(busy);
-    Wallet.sync();
-    if (Wallet.otherInPlay() > 0) return toast('A round is still running in your other casino tab. Finish it first.');
-    showModal({
-      title: 'Start over?', html: '<p>This sets your balance back to <b>' + fmt(START) + '</b>. Bets that are on the table now are cleared.</p>',
-      buttons: [{ label: 'Cancel', cls: 'dark' }, {
-        label: 'Reset to ' + fmt(START), cls: 'red', onClick: () => {
-          if (App.current) { if (App.current.mod.unmount) App.current.mod.unmount(); App.current = null; }
-          Wallet.reset(); toast('Balance reset to ' + fmt(START)); App.lobby();
-        }
-      }]
-    });
-  }
-
   function init() {
     const back = Wallet.load();
     renderBalance();
@@ -2186,7 +2194,8 @@ ${E.SCRATCH.map(d => '<p><b>' + d.name + ':</b> ' + d.prizes.slice().reverse().m
       try { localStorage.setItem('goldenAceCasino.theme', t); } catch (e) { /* not saved */ }
     };
     showTheme();
-    $('#resetBtn').onclick = confirmReset;
+    $('#bonusBtn').onclick = claimBonus;
+    renderBonus(); setInterval(renderBonus, 1000);
     $('#modal-bg').addEventListener('click', e => { if (e.target.id === 'modal-bg') closeModal(false); });
     Drag.init();
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(false); });

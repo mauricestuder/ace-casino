@@ -19,7 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.evaluate(() => localStorage.clear()); await page.reload();
   const bal = () => page.evaluate(() => Casino.Wallet.s.balance);
   const invariant = async (label) => {
-    const r = await page.evaluate(() => { const w = Casino.Wallet; const s = w.s; return { lhs: s.balance + w.inPlayTotal() + s.poker, rhs: 100000 + s.stats.returned - s.stats.wagered }; });
+    const r = await page.evaluate(() => { const w = Casino.Wallet; const s = w.s; return { lhs: s.balance + w.inPlayTotal() + s.poker, rhs: 100000 + s.stats.returned - s.stats.wagered + s.stats.bonusTotal }; });
     ok(r.lhs === r.rhs, 'money invariant after ' + label + ' (' + r.lhs + ' vs ' + r.rhs + ')');
     const badge = await page.evaluate(() => { const s = Casino.Wallet.s, net = s.stats.returned - s.stats.wagered, f = Casino.fmt;
       return { shown: document.querySelector('#upDown').textContent, want: net > 0 ? '▲ ' + f(net) + ' up' : net < 0 ? '▼ ' + f(-net) + ' down' : '● even' }; });
@@ -444,13 +444,27 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(await bal() === b0 - 200 + prize, 'scratch: closing the page pays out the unfinished ticket');
     await invariant('reload with unfinished scratch ticket'); }
 
-  /* ---- reset clears bets left on a table ---- */
-  await open('baccarat'); await dragChip(100, 'main .bac-spot.player');
-  await lobby(); await page.click('#resetBtn'); await page.click('.modal .buttons .btn.red'); await sleep(200);
-  await open('baccarat');
-  ok(await page.locator('main .bac-spot .chip.mini').count() === 0, 'reset clears bets left on the baccarat table');
-  ok(await bal() === 100000, 'balance is $1,000 after reset');
-  await invariant('reset'); await lobby();
+  /* ---- free bonus instead of a reset ---- */
+  await lobby();
+  ok(await page.locator('#resetBtn').count() === 0, 'there is no reset button any more');
+  ok(/Collect \$2,500/.test(await page.textContent('#bonusBtn')), 'first bonus is ready: ' + await page.textContent('#bonusBtn'));
+  { const b0 = await bal(); await page.click('#bonusBtn'); await sleep(150);
+    ok(await bal() === b0 + 250000, 'collecting the bonus adds $2,500');
+    const t = (await page.textContent('#bonusBtn')).trim();
+    ok(/^🎁 (4:00:00|3:59:\d\d)$/.test(t), 'button counts down from 4 hours: ' + t);
+    await page.click('#bonusBtn'); await sleep(150);
+    ok(await bal() === b0 + 250000, 'cannot collect again before 4 hours');
+    await invariant('collecting the bonus');
+    await page.evaluate(() => { const w = Casino.Wallet; w.s.bonusAt = Date.now() + 100 * 3600e3; w.save(); });
+    ok(await page.evaluate(() => Casino.Wallet.bonusLeft()) <= 4 * 3600e3, 'turning the clock back never makes you wait more than 4 hours');
+    await page.reload(); await sleep(300);
+    ok(/^🎁 [34]:\d\d:\d\d$/.test((await page.textContent('#bonusBtn')).trim()), 'countdown survives a reload');
+    await page.evaluate(() => { const w = Casino.Wallet; w.s.bonusAt = Date.now() - 1; w.save(); }); await sleep(1200);
+    ok(/Collect/.test(await page.textContent('#bonusBtn')), 'bonus is ready again after 4 hours');
+    const b1 = await bal(); await page.click('#bonusBtn'); await sleep(150);
+    ok(await bal() === b1 + 250000, 'second bonus collected');
+    ok(/2 \(\$5,000\)/.test(await (async () => { await page.click('#statsBtn'); const t = await page.textContent('.modal'); await page.keyboard.press('Escape'); return t; })()), 'stats list the bonuses collected');
+    await invariant('second bonus'); }
 
   /* ---- reload refund ---- */
   await open('roulette'); const before = await bal();
@@ -459,15 +473,26 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await page.reload(); await sleep(300);
   ok(await bal() === before, 'unfinished bet refunded after reload');
 
-  /* ---- broke reset ---- */
-  await page.evaluate(() => { Casino.Wallet.s.stats.wagered += Casino.Wallet.s.balance - 50; Casino.Wallet.s.balance = 50; Casino.Wallet.changed(); });
+  /* ---- out of money: wait for the bonus ---- */
+  await page.evaluate(() => { const w = Casino.Wallet; w.s.bonusAt = Date.now() + 2 * 3600e3; w.s.stats.wagered += w.s.balance - 50; w.s.balance = 50; w.changed(); });
   await page.waitForSelector('#modal-bg.show', { timeout: 4000 });
-  ok(/out of money/i.test(await page.textContent('.modal')), 'broke modal appears');
+  { const t = await page.textContent('.modal');
+    ok(/out of money/i.test(t) && /ready in/.test(t) && !/reset/i.test(t), 'broke message says when the next bonus is ready (no reset)'); }
+  await page.screenshot({ path: SHOTS + '/broke-wait.png' });
   await page.keyboard.press('Escape'); await sleep(200);
-  ok(await page.locator('#modal-bg.show').count() === 1, 'broke modal cannot be dismissed');
+  ok(await page.locator('#modal-bg.show').count() === 0, 'the waiting message can be closed');
+  await sleep(1700);
+  ok(await page.locator('#modal-bg.show').count() === 0, 'it does not keep popping up');
+  ok(await bal() === 50, 'no free money while waiting');
+  await page.evaluate(() => { const w = Casino.Wallet; w.s.bonusAt = Date.now() - 1; w.save(); });
+  await page.waitForSelector('#modal-bg.show', { timeout: 4000 });
+  ok(/Collect \$2,500/.test(await page.textContent('.modal')), 'when the bonus is ready, the broke message offers it');
+  await page.keyboard.press('Escape'); await sleep(200);
+  ok(await page.locator('#modal-bg.show').count() === 1, 'that message cannot be dismissed');
   await page.screenshot({ path: SHOTS + '/broke.png' });
   await page.click('.modal .buttons .btn');
-  ok(await page.textContent('#bal') === '$1,000', 'reset gives $1,000');
+  ok(await page.textContent('#bal') === '$2,500.50', 'collecting gives $2,500 (' + await page.textContent('#bal') + ')');
+  await invariant('broke bonus');
 
   /* ---- mobile layout ---- */
   const m = await browser.newPage({ viewport: { width: 390, height: 844 } });

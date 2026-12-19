@@ -73,13 +73,15 @@
   function renderBalance() {
     if (!W.s) return;
     $('#bal').textContent = fmt(W.s.balance);
+    $('.nv-bal').classList.toggle('big', W.s.balance >= 10000000); // $100,000+: less room in the phone top bar
     const onTable = W.inPlayTotal() + W.s.poker;
     $('#onTable').textContent = onTable > 0 ? '+ ' + fmt(onTable) + ' in play' : '';
     const up = W.upDown(), el = $('#upDown');
     const txt = up > 0 ? '▲ ' + fmt(up) + ' up' : up < 0 ? '▼ ' + fmt(-up) + ' down' : '● even';
     if (el.textContent !== txt) {
-      el.textContent = txt; el.className = 'updown ' + (up > 0 ? 'up' : up < 0 ? 'down' : 'even');
-      el.title = 'Compared with your ' + fmt(START) + ' start';
+      el.innerHTML = up > 0 ? '▲ ' + fmt(up) + '<span class="ud-w"> up</span>' : up < 0 ? '▼ ' + fmt(-up) + '<span class="ud-w"> down</span>' : '● even'; // same text as txt; the word is hidden on phones
+      el.className = 'updown ' + (up > 0 ? 'up' : up < 0 ? 'down' : 'even');
+      el.title = 'Wins minus losses (free bonuses do not count)';
       if (upShown) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
       upShown = true;
     }
@@ -88,14 +90,44 @@
   let brokeTimer = null;
   function scheduleBrokeCheck() { clearTimeout(brokeTimer); brokeTimer = setTimeout(checkBroke, 1400); }
   function checkBroke() {
-    if (!W.isBroke() || $('#modal-bg').classList.contains('show')) return;
-    showModal({
+    if (!W.isBroke()) { brokeShown = false; return; }
+    if ($('#modal-bg').classList.contains('show') || (brokeShown && W.bonusLeft() > 0)) return;
+    const left = W.bonusLeft();
+    brokeShown = true;
+    if (left === 0) showModal({
       title: 'You are out of money!', dismissible: false,
-      html: '<p>Your balance is ' + fmt(W.s.balance) + ', which is not enough for a bet.</p><p>It is play money, so you get a fresh <b>' + fmt(START) + '</b> to start again.</p>',
-      buttons: [{ label: 'Reset to ' + fmt(START), cls: 'green', onClick: () => { W.reset(); toast('Fresh start: ' + fmt(START)); } }]
+      html: '<p>Your balance is ' + fmt(W.s.balance) + ', which is not enough for a bet.</p><p>Good news: your free <b>' + fmt(Core.BONUS) + '</b> bonus is ready.</p>',
+      buttons: [{ label: '🎁 Collect ' + fmt(Core.BONUS), cls: 'green', onClick: () => { claimBonus(); } }]
+    });
+    else showModal({
+      title: 'You are out of money!',
+      html: '<p>Your balance is ' + fmt(W.s.balance) + ', which is not enough for a bet.</p><p>Your next free <b>' + fmt(Core.BONUS) + '</b> is ready in <b class="bonus-cd">' + Core.fmtLeft(left) + '</b>. Come back then and collect it with the 🎁 button at the top.</p>',
+      buttons: [{ label: 'OK' }]
     });
   }
-  W.onChange = () => { renderBalance(); scheduleBrokeCheck(); };
+  let brokeShown = false;
+
+  /* ---------------- free bonus: $2,500 every 4 hours ---------------- */
+  let bonusWasReady = null;
+  function renderBonus() {
+    const btn = $('#bonusBtn'); if (!btn || !W.s) return;
+    const left = W.bonusLeft(), ready = left === 0;
+    $('#bonusTx').textContent = ready ? 'Collect ' + fmt(Core.BONUS) : Core.fmtLeft(left);
+    btn.classList.toggle('ready', ready);
+    btn.title = ready ? 'Your free ' + fmt(Core.BONUS) + ' bonus is ready' : 'Next free ' + fmt(Core.BONUS) + ' in ' + Core.fmtLeftWords(left);
+    $$('.bonus-cd').forEach(e => { e.textContent = Core.fmtLeft(left); });
+    if (ready && bonusWasReady === false && W.isBroke()) {
+      if ($('#modal-bg').classList.contains('show') && $('.bonus-cd')) closeModal(true);
+      brokeShown = false; checkBroke();
+    }
+    bonusWasReady = ready;
+  }
+  function claimBonus() {
+    if (W.claimBonus()) toast('🎁 ' + fmt(Core.BONUS) + ' collected! The next one is ready in 4 hours.');
+    else toast('Next free ' + fmt(Core.BONUS) + ' in ' + Core.fmtLeftWords(W.bonusLeft()) + '.');
+    renderBonus();
+  }
+  W.onChange = () => { renderBalance(); renderBonus(); scheduleBrokeCheck(); };
   W.onMessage = toast;
 
   /* ---------------- bet amount (shared by all NOVA games, remembered) ---------------- */
@@ -338,7 +370,6 @@
      ========================================================= */
   function Mines() {
     let root = null, mines = 3, phase = 'idle', bombs = new Set(), opened = new Set(), picks = 0, bet = 0, hit = -1;
-    W.resetHooks.push(() => { phase = 'idle'; opened.clear(); bombs.clear(); picks = 0; hit = -1; if (root) render(); });
     const cashValue = () => N.pay(bet, N.minesM4(mines, picks));
     function canLeave() { return phase === 'play' ? 'Cash out first (or keep picking).' : null; }
     function mount(el) {
@@ -413,7 +444,6 @@
      ========================================================= */
   function Towers() {
     let root = null, level = 'medium', phase = 'idle', bombs = [], picks = [], floor = 0, bet = 0, hitAt = null;
-    W.resetHooks.push(() => { phase = 'idle'; floor = 0; picks = []; bombs = []; hitAt = null; if (root) render(); });
     const cashValue = () => N.pay(bet, N.towerM4(level, floor));
     function canLeave() { return phase === 'play' ? 'Cash out first (or keep climbing).' : null; }
     function mount(el) {
@@ -746,7 +776,6 @@
   function Blackjack() {
     let root = null, shoe = new E.Shoe(6, 0.75), round = null, phase = 'idle', busy = false;
     let dealerShown = 2, holeHidden = true, holeFlip = false, settled = true;
-    W.resetHooks.push(() => { round = null; phase = 'idle'; busy = false; settled = true; if (root) { setMsg(root, '', ''); render(); } });
     const inRound = () => busy || phase === 'insurance' || phase === 'player';
     function canLeave() { return inRound() ? 'Finish the hand first.' : null; }
 
@@ -930,7 +959,6 @@
     const SPOTS = { player: 'Player', banker: 'Banker', tie: 'Tie', ppair: 'Player Pair', bpair: 'Banker Pair' };
     const PAYS = { player: '1 to 1', banker: '0.95 to 1', tie: '8 to 1', ppair: '11 to 1', bpair: '11 to 1' };
     let root = null, shoe = new E.Shoe(8, 0.8), bets = {}, shownBets = null, last = null, busy = false, res = null, shownP = 0, shownB = 0, won = null, road = [];
-    W.resetHooks.push(() => { bets = {}; shownBets = null; last = null; res = null; won = null; busy = false; if (root) { setMsg(root, '', ''); render(); } });
     const total = () => Object.values(bets).reduce((a, b) => a + b, 0);
     function canLeave() { return busy ? 'Wait for the cards.' : null; }
     function giveBack() { const t = total(); if (t > 0) W.refund('nbac', t); bets = {}; }
@@ -1141,27 +1169,17 @@
     showModal({
       title: 'Your stats', html: '<table>' +
         '<tr><td>Balance</td><td><b>' + fmt(W.s.balance) + '</b></td></tr>' +
-        '<tr><td>' + (u >= 0 ? 'You\'re up' : 'You\'re down') + ' (since your ' + fmt(START) + ' start)</td><td><b style="color:' + (u > 0 ? '#4ade80' : u < 0 ? '#f87171' : 'inherit') + '">' + (u > 0 ? '+' : u < 0 ? '−' : '') + fmt(Math.abs(u)) + '</b></td></tr>' +
+        '<tr><td>' + (u >= 0 ? 'You\'re up' : 'You\'re down') + ' (wins minus losses)</td><td><b style="color:' + (u > 0 ? '#4ade80' : u < 0 ? '#f87171' : 'inherit') + '">' + (u > 0 ? '+' : u < 0 ? '−' : '') + fmt(Math.abs(u)) + '</b></td></tr>' +
         '<tr><td>Highest balance</td><td>' + fmt(s.peak) + '</td></tr>' +
         '<tr><td>Rounds played</td><td>' + s.rounds.toLocaleString('en-US') + '</td></tr>' +
         '<tr><td>Total bet</td><td>' + fmt(s.wagered) + '</td></tr>' +
         '<tr><td>Total paid back to you</td><td>' + fmt(s.returned) + '</td></tr>' +
         '<tr><td>Biggest single win</td><td>' + fmt(s.biggestWin) + '</td></tr>' +
-        '<tr><td>Times reset</td><td>' + s.resets + '</td></tr></table>' +
+        '<tr><td>Free bonuses collected</td><td>' + s.bonuses + ' (' + fmt(s.bonusTotal) + ')</td></tr>' +
+        '<tr><td>Next bonus</td><td>' + (W.bonusLeft() ? 'in ' + Core.fmtLeftWords(W.bonusLeft()) : 'ready now 🎁') + '</td></tr></table>' +
         '<p class="muted">These stats include both casinos (NOVA and Ace Casino).</p>'
     });
   }
-  function confirmReset() {
-    const why = App.current && App.current.mod.canLeave && App.current.mod.canLeave();
-    if (why) return toast(why);
-    W.sync();
-    if (W.otherInPlay() > 0) return toast('A round is still running in your other casino tab. Finish it first.');
-    showModal({
-      title: 'Start over?', html: '<p>This sets your balance (shared with Ace Casino) back to <b>' + fmt(START) + '</b>.</p>',
-      buttons: [{ label: 'Cancel' }, { label: 'Reset to ' + fmt(START), cls: 'red', onClick: () => { W.reset(); toast('Balance reset to ' + fmt(START)); App.show(App.current ? App.current.id : null, false); } }]
-    });
-  }
-
   function init() {
     const back = W.load();
     $('#nvHome').insertAdjacentHTML('afterbegin', LOGO);
@@ -1170,10 +1188,10 @@
     $('#nvHome').onclick = e => { e.preventDefault(); App.show(null); };
     $('#toGolden').onclick = goGolden;
     $('#statsBtn').onclick = showStats;
-    $('#resetBtn').onclick = confirmReset;
+    $('#bonusBtn').onclick = claimBonus;
     $('#modal-bg').addEventListener('click', e => { if (e.target.id === 'modal-bg') closeModal(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(false); });
-    renderBalance();
+    renderBalance(); renderBonus(); setInterval(renderBonus, 1000);
     const h = (location.hash || '').slice(1);
     App.show(GAMES.some(g => g.id === h) ? h : null, true);
     window.addEventListener('hashchange', () => { // links like nova.html#plinko, and the Back button
